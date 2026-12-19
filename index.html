@@ -81,12 +81,15 @@
       cursor: pointer;
     }
   </style>
+  <!-- Firebase SDKを通常のscriptタグで確実に読み込む -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
 </head>
 <body>
 
   <header>
     <h1>みんなのチャット</h1>
-    <button id="name-btn">名前変更</button>
+    <button id="name-btn" type="button">名前変更</button>
   </header>
 
   <div id="chat-box"></div>
@@ -96,25 +99,22 @@
     <button id="send-btn" type="button">送信</button>
   </div>
 
-  <!-- Firebase SDKの読み込み（正しいフルURL） -->
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getDatabase, ref, push, onChildAdded } from "https://gstatic.com";
-
+  <script>
+    const projectId = "your-chat-d7d75";
     const firebaseConfig = {
       apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https://firebaseio.com",
-      projectId: "your-chat-d7d75",
-      storageBucket: "your-chat-d7d75.firebasestorage.app",
+      authDomain: projectId + ".firebaseapp.com",
+      databaseURL: "https://" + projectId + "https://firebaseio.com",
+      projectId: projectId,
+      storageBucket: projectId + ".firebasestorage.app",
       messagingSenderId: "980282020352",
-      appId: "1:980282020352:web:437bf0211ce263bea4bee5",
-      measurementId: "G-4E2HSEWTQV"
+      appId: "1:980282020352:web:437bf0211ce263bea4bee5"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const chatRef = ref(db, "messages");
+    // Firebaseの初期化
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const chatRef = db.ref("messages");
 
     const chatBox = document.getElementById("chat-box");
     const msgInput = document.getElementById("msg-input");
@@ -127,14 +127,14 @@
       myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
       localStorage.setItem("chatUserName", myName);
     }
-    nameBtn.textContent = `名前: ${myName}`;
+    nameBtn.textContent = "名前: " + myName;
 
     nameBtn.addEventListener("click", () => {
       const newName = prompt("新しい名前を入力してください", myName);
       if (newName && newName.trim() !== "") {
         myName = newName.trim();
         localStorage.setItem("chatUserName", myName);
-        nameBtn.textContent = `名前: ${myName}`;
+        nameBtn.textContent = "名前: " + myName;
       }
     });
 
@@ -146,7 +146,7 @@
       const now = new Date();
       const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
 
-      push(chatRef, {
+      chatRef.push({
         name: myName,
         text: text,
         time: timeStr
@@ -166,15 +166,16 @@
     });
 
     // リアルタイム受信
-    onChildAdded(chatRef, (snapshot) => {
+    chatRef.on("child_added", (snapshot) => {
       const data = snapshot.val();
       const isMine = data.name === myName;
 
       const wrapper = document.createElement("div");
-      wrapper.className = `msg-wrapper ${isMine ? "mine-wrapper" : "other-wrapper"}`;
+      wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
 
+      const nameDiv = !isMine ? `<div class="sender-name">${escapeHTML(data.name)}</div>` : "";
       wrapper.innerHTML = `
-        ${!isMine ? `<div class="sender-name">${escapeHTML(data.name)}</div>` : ""}
+        ${nameDiv}
         <div class="message ${isMine ? "mine" : "other"}">${escapeHTML(data.text)}</div>
         <div class="time">${data.time || ""}</div>
       `;
