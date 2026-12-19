@@ -42,22 +42,22 @@
     header {
       background-color: var(--header-bg);
       color: white;
-      padding: 10px 12px;
+      padding: 10px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-top: max(10px, env(safe-area-inset-top));
-      gap: 6px;
+      gap: 4px;
     }
     .header-left { display: flex; flex-direction: column; overflow: hidden; }
-    header h1 { font-size: 16px; white-space: nowrap; letter-spacing: 0.5px; }
-    #room-label { font-size: 11px; color: rgba(255,255,255,0.75); }
-    .header-btns { display: flex; gap: 5px; flex-shrink: 0; }
+    header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
+    #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
+    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .top-btn {
       background: rgba(255,255,255,0.2);
       color: white;
       border: none;
-      padding: 6px 9px;
+      padding: 6px 8px;
       border-radius: 12px;
       font-size: 11px;
       cursor: pointer;
@@ -79,7 +79,7 @@
       flex-direction: column;
       gap: 12px;
     }
-    .msg-wrapper { display: flex; flex-direction: column; max-width: 75%; }
+    .msg-wrapper { display: flex; flex-direction: column; max-width: 78%; }
     .mine-wrapper { align-self: flex-end; align-items: flex-end; }
     .other-wrapper { align-self: flex-start; align-items: flex-start; }
     .sender-name { font-size: 11px; color: #fff; margin-bottom: 3px; padding: 0 4px; }
@@ -95,6 +95,13 @@
     body.theme-dark .mine { color: #fff; }
     .other { background-color: var(--other-bg); color: #000; border-bottom-left-radius: 4px; }
     body.theme-dark .other { color: #e4e6eb; }
+    .system-msg {
+      background: rgba(0,0,0,0.35);
+      color: #fff;
+      font-size: 13px;
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
     .message a { color: #0066cc; text-decoration: underline; }
     body.theme-dark .mine a { color: #cce6ff; }
     body.theme-dark .other a { color: #66b3ff; }
@@ -102,41 +109,41 @@
     .draw-img { max-width: 200px; border-radius: 12px; background: #fff; display: block; }
     .meta-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 0 4px; }
     .time { font-size: 10px; color: rgba(255,255,255,0.85); }
-    #stamp-panel {
+    .reaction-badge {
+      background: rgba(255,255,255,0.9);
+      color: #000;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .sub-panel {
       background-color: #eef1f5;
       border-top: 1px solid #ccc;
       padding: 10px;
       display: none;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-      text-align: center;
     }
+    #stamp-panel { grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
     .stamp-item { font-size: 28px; padding: 6px; background: white; border-radius: 10px; cursor: pointer; user-select: none; }
-    #draw-panel {
-      background-color: #eef1f5;
-      border-top: 1px solid #ccc;
-      padding: 10px;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
+    #game-panel { grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .game-item { font-size: 13px; font-weight: bold; padding: 10px 6px; background: white; border-radius: 10px; cursor: pointer; border: 1px solid #ddd; }
+    #draw-panel { flex-direction: column; align-items: center; gap: 8px; }
     #draw-canvas { background: white; border: 1px solid #bbb; border-radius: 10px; touch-action: none; }
-    .draw-controls { display: flex; gap: 8px; align-items: center; }
-    .color-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.4); cursor: pointer; }
-    .draw-btn { padding: 5px 12px; border: none; border-radius: 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .draw-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.4); cursor: pointer; }
+    .draw-btn { padding: 5px 10px; border: none; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; background: #fff; border: 1px solid #ccc; }
     #input-area {
       background-color: #f8f9fa;
-      padding: 8px 10px;
+      padding: 8px 8px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       border-top: 1px solid #ddd;
       padding-bottom: max(8px, env(safe-area-inset-bottom));
     }
-    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
-    #msg-input { flex: 1; padding: 9px 14px; border: 1px solid #ccc; border-radius: 20px; font-size: 16px; outline: none; min-width: 0; }
-    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 15px; height: 34px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    #msg-input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 20px; font-size: 16px; outline: none; min-width: 0; }
+    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 13px; height: 32px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -147,6 +154,7 @@
     </div>
     <div class="header-btns">
       <button id="theme-btn" class="top-btn" type="button">🎨</button>
+      <button id="clear-btn" class="top-btn" type="button">🗑️</button>
       <button id="room-btn" class="top-btn" type="button">合言葉</button>
       <button id="name-btn" class="top-btn" type="button">名前</button>
     </div>
@@ -154,29 +162,39 @@
   <div id="error-banner"></div>
   <div id="chat-box"></div>
 
-  <div id="stamp-panel">
+  <div id="stamp-panel" class="sub-panel">
     <div class="stamp-item">👍</div><div class="stamp-item">😂</div><div class="stamp-item">🎉</div>
     <div class="stamp-item">😭</div><div class="stamp-item">❤️</div><div class="stamp-item">🙇</div>
     <div class="stamp-item">🔥</div><div class="stamp-item">✨</div><div class="stamp-item">🆗</div>
     <div class="stamp-item">❓</div><div class="stamp-item">💤</div><div class="stamp-item">🚀</div>
   </div>
 
-  <div id="draw-panel">
+  <div id="game-panel" class="sub-panel">
+    <div class="game-item" data-cmd="/omikuji">⛩️ おみくじ</div>
+    <div class="game-item" data-cmd="/dice">🎲 サイコロ</div>
+    <div class="game-item" data-cmd="/coin">🪙 コイントス</div>
+  </div>
+
+  <div id="draw-panel" class="sub-panel">
     <canvas id="draw-canvas" width="260" height="160"></canvas>
     <div class="draw-controls">
       <div class="color-dot" style="background:#000" data-color="#000000"></div>
       <div class="color-dot" style="background:#e74c3c" data-color="#e74c3c"></div>
       <div class="color-dot" style="background:#3498db" data-color="#3498db"></div>
       <div class="color-dot" style="background:#2ecc71" data-color="#2ecc71"></div>
-      <button id="draw-clear" class="draw-btn" style="background:#ccc;" type="button">消す</button>
-      <button id="draw-send" class="draw-btn" style="background:#3498db;color:#fff;" type="button">絵を送る</button>
+      <button class="draw-btn size-btn" data-size="2" type="button">細</button>
+      <button class="draw-btn size-btn" data-size="5" type="button">中</button>
+      <button class="draw-btn size-btn" data-size="10" type="button">太</button>
+      <button id="draw-clear" class="draw-btn" type="button">消す</button>
+      <button id="draw-send" class="draw-btn" style="background:#3498db;color:#fff;border:none;" type="button">送信</button>
     </div>
   </div>
 
   <div id="input-area">
     <button id="stamp-toggle-btn" class="icon-btn" type="button">😊</button>
     <button id="draw-toggle-btn" class="icon-btn" type="button">✏️</button>
-    <input type="text" id="msg-input" placeholder="メッセージを入力..." autocomplete="off">
+    <button id="game-toggle-btn" class="icon-btn" type="button">🎲</button>
+    <input type="text" id="msg-input" placeholder="メッセージ..." autocomplete="off">
     <button id="send-btn" type="button">送信</button>
   </div>
 
@@ -261,11 +279,11 @@
         const sendBtn = document.getElementById("send-btn");
         const nameBtn = document.getElementById("name-btn");
         const roomBtn = document.getElementById("room-btn");
+        const clearBtn = document.getElementById("clear-btn");
         const roomLabel = document.getElementById("room-label");
-        const stampToggleBtn = document.getElementById("stamp-toggle-btn");
         const stampPanel = document.getElementById("stamp-panel");
-        const drawToggleBtn = document.getElementById("draw-toggle-btn");
         const drawPanel = document.getElementById("draw-panel");
+        const gamePanel = document.getElementById("game-panel");
 
         let myName = localStorage.getItem("chatUserName");
         if (!myName) {
@@ -277,6 +295,12 @@
         let currentRoom = localStorage.getItem("chatRoom") || "public";
         let chatRef = null;
         let isInitialLoad = true;
+
+        function closeAllPanels() {
+          stampPanel.style.display = "none";
+          drawPanel.style.display = "none";
+          gamePanel.style.display = "none";
+        }
 
         function joinRoom(roomName) {
           if (chatRef) chatRef.off();
@@ -305,38 +329,56 @@
             const nameDiv = !isMine ? `<div class="sender-name">${escapeHTML(data.name || "名無し")}</div>` : "";
             const isStamp = data.type === "stamp";
             const isDraw = data.type === "draw";
-            const msgClass = `message ${isMine ? "mine" : "other"} ${isStamp ? "stamp" : ""}`;
+            const isSystem = data.type === "system";
+            const msgClass = `message ${isMine ? "mine" : "other"} ${isStamp ? "stamp" : ""} ${isSystem ? "system-msg" : ""}`;
 
             let bodyHtml = "";
             if (isDraw) {
               bodyHtml = `<img class="draw-img" src="${data.text}" alt="お絵かき">`;
-            } else if (isStamp) {
+            } else if (isStamp || isSystem) {
               bodyHtml = escapeHTML(data.text || "");
             } else {
               bodyHtml = linkify(escapeHTML(data.text || ""));
             }
+
+            const reactHtml = data.reaction ? `<span class="reaction-badge">${escapeHTML(data.reaction)}</span>` : "";
 
             wrapper.innerHTML = `
               ${nameDiv}
               <div class="${msgClass}">${bodyHtml}</div>
               <div class="meta-row">
                 <span class="time">${data.time || ""}</span>
+                <span class="react-slot">${reactHtml}</span>
               </div>
             `;
 
-            if (isMine) {
-              wrapper.querySelector(".message").addEventListener("click", (e) => {
-                if (e.target.tagName === "A") return;
+            wrapper.querySelector(".message").addEventListener("click", (e) => {
+              if (e.target.tagName === "A") return;
+              if (isMine) {
                 if (confirm("このメッセージを取り消しますか？")) {
                   chatRef.child(key).remove();
                 }
-              });
-            }
+              } else {
+                const marks = ["", "👍", "❤️", "😂", "🎉"];
+                const currentIdx = marks.indexOf(data.reaction || "");
+                const nextMark = marks[(currentIdx + 1) % marks.length];
+                chatRef.child(key).update({ reaction: nextMark });
+              }
+            });
 
             chatBox.appendChild(wrapper);
             chatBox.scrollTop = chatBox.scrollHeight;
           }, (err) => {
             showError("読み込み失敗 (" + err.message + ")");
+          });
+
+          chatRef.on("child_changed", (snapshot) => {
+            const data = snapshot.val();
+            const el = document.getElementById("msg-" + snapshot.key);
+            if (el && data) {
+              const slot = el.querySelector(".react-slot");
+              slot.innerHTML = data.reaction ? `<span class="reaction-badge">${escapeHTML(data.reaction)}</span>` : "";
+            }
           });
 
           chatRef.on("child_removed", (snapshot) => {
@@ -346,7 +388,6 @@
 
           setTimeout(() => { isInitialLoad = false; }, 1000);
         }
-
         nameBtn.addEventListener("click", () => {
           const newName = prompt("新しい名前を入力してください", myName);
           if (newName && newName.trim() !== "") {
@@ -360,6 +401,12 @@
           const inputRoom = prompt("合言葉（部屋名）を入力してください\n※全体ルームに戻る場合は「public」と入力", currentRoom);
           if (inputRoom && inputRoom.trim() !== "") {
             joinRoom(inputRoom.trim());
+          }
+        });
+
+        clearBtn.addEventListener("click", () => {
+          if (confirm("現在の部屋のチャット履歴をすべて削除しますか？")) {
+            chatRef.remove();
           }
         });
 
@@ -380,9 +427,33 @@
           });
         }
 
+        function handleCommand(cmd) {
+          if (cmd === "/omikuji") {
+            const list = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"];
+            const res = list[Math.floor(Math.random() * list.length)];
+            postData(`⛩️ ${myName}のおみくじ結果：【 ${res} 】`, "system");
+            return true;
+          }
+          if (cmd === "/dice") {
+            const num = Math.floor(Math.random() * 6) + 1;
+            postData(`🎲 ${myName}がサイコロを振った：【 ${num} 】`, "system");
+            return true;
+          }
+          if (cmd === "/coin") {
+            const side = Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙";
+            postData(`🪙 ${myName}のコイントス：【 ${side} 】`, "system");
+            return true;
+          }
+          return false;
+        }
+
         function sendMessage() {
           const text = msgInput.value.trim();
           if (!text) return;
+          if (handleCommand(text)) {
+            msgInput.value = "";
+            return;
+          }
           postData(text, "text");
         }
 
@@ -394,15 +465,35 @@
           }
         });
 
-        stampToggleBtn.addEventListener("click", () => {
-          drawPanel.style.display = "none";
-          stampPanel.style.display = stampPanel.style.display === "grid" ? "none" : "grid";
+        document.getElementById("stamp-toggle-btn").addEventListener("click", () => {
+          const isOpen = stampPanel.style.display === "grid";
+          closeAllPanels();
+          if (!isOpen) stampPanel.style.display = "grid";
+        });
+
+        document.getElementById("game-toggle-btn").addEventListener("click", () => {
+          const isOpen = gamePanel.style.display === "grid";
+          closeAllPanels();
+          if (!isOpen) gamePanel.style.display = "grid";
+        });
+
+        document.getElementById("draw-toggle-btn").addEventListener("click", () => {
+          const isOpen = drawPanel.style.display === "flex";
+          closeAllPanels();
+          if (!isOpen) drawPanel.style.display = "flex";
         });
 
         document.querySelectorAll(".stamp-item").forEach(item => {
           item.addEventListener("click", () => {
             postData(item.textContent, "stamp");
-            stampPanel.style.display = "none";
+            closeAllPanels();
+          });
+        });
+
+        document.querySelectorAll(".game-item").forEach(item => {
+          item.addEventListener("click", () => {
+            handleCommand(item.dataset.cmd);
+            closeAllPanels();
           });
         });
 
@@ -446,6 +537,9 @@
         document.querySelectorAll(".color-dot").forEach(dot => {
           dot.addEventListener("click", () => { ctx.strokeStyle = dot.dataset.color; });
         });
+        document.querySelectorAll(".size-btn").forEach(btn => {
+          btn.addEventListener("click", () => { ctx.lineWidth = Number(btn.dataset.size); });
+        });
         document.getElementById("draw-clear").addEventListener("click", () => {
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -455,11 +549,7 @@
           postData(dataUrl, "draw");
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
-          drawPanel.style.display = "none";
-        });
-        drawToggleBtn.addEventListener("click", () => {
-          stampPanel.style.display = "none";
-          drawPanel.style.display = drawPanel.style.display === "flex" ? "none" : "flex";
+          closeAllPanels();
         });
 
         joinRoom(currentRoom);
@@ -476,7 +566,9 @@
     }
 
     function linkify(escapedText) {
-      const urlRegex = new RegExp("(https?:\\/\\/[^\\s<]+)", "g");
+      const p1 = "htt";
+      const p2 = "ps?:\\/\\/[^\\s<]+";
+      const urlRegex = new RegExp("(" + p1 + p2 + ")", "g");
       return escapedText.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     }
 
