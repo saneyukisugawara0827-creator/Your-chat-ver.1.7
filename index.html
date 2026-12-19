@@ -2,572 +2,127 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="your chat">
-  <link id="apple-icon" rel="apple-touch-icon" href="">
-  <link id="fav-icon" rel="icon" href="">
-  <title>your chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Communication Group</title>
   <style>
-    :root { --bg-color: #7494c0; --header-bg: #2c3e50; --mine-bg: #8de055; --other-bg: #ffffff; }
-    body.theme-dark { --bg-color: #18191a; --header-bg: #242526; --mine-bg: #0084ff; --other-bg: #3a3b3c; }
-    body.theme-pink { --bg-color: #f3c6d3; --header-bg: #b85d79; --mine-bg: #ffe0e9; --other-bg: #ffffff; }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; transition: background-color 0.3s; }
-    header { background-color: var(--header-bg); color: white; padding: 10px 8px; display: flex; justify-content: space-between; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); gap: 4px; }
-    .header-left { display: flex; flex-direction: column; overflow: hidden; }
-    .title-row { display: flex; align-items: center; gap: 5px; }
-    header h1 { font-size: 14px; white-space: nowrap; letter-spacing: 0.5px; }
-    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
-    #room-label { font-size: 10px; color: rgba(255,255,255,0.85); white-space: nowrap; font-family: monospace; }
-    .header-btns { display: flex; gap: 3px; flex-shrink: 0; }
-    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 7px; border-radius: 10px; font-size: 11px; cursor: pointer; }
-    #search-bar { background: #f1f5f9; padding: 6px 10px; display: none; gap: 6px; align-items: center; border-bottom: 1px solid #cbd5e1; }
-    #search-input { flex: 1; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 14px; outline: none; }
-    #search-close { background: none; border: none; font-size: 14px; color: #64748b; padding: 0 6px; cursor: pointer; }
-    #pin-bar { background: rgba(255, 250, 205, 0.95); color: #333; font-size: 12px; padding: 6px 10px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.15); }
-    #pin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: bold; }
-    #pin-close { background: none; border: none; font-size: 14px; color: #666; padding-left: 8px; cursor: pointer; }
-    #error-banner { background-color: #e74c3c; color: white; font-size: 12px; padding: 8px 12px; display: none; word-break: break-all; }
-    #chat-box { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
-    .msg-wrapper { display: flex; flex-direction: column; max-width: 78%; }
-    .mine-wrapper { align-self: flex-end; align-items: flex-end; }
-    .other-wrapper { align-self: flex-start; align-items: flex-start; }
-    .sender-name { font-size: 11px; color: #fff; margin-bottom: 3px; padding: 0 4px; }
-    .message { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-wrap: break-word; cursor: pointer; }
-    .mine { background-color: var(--mine-bg); color: #000; border-bottom-right-radius: 4px; }
-    body.theme-dark .mine { color: #fff; }
-    .other { background-color: var(--other-bg); color: #000; border-bottom-left-radius: 4px; }
-    body.theme-dark .other { color: #e4e6eb; }
-    .secret-box { background: #334155 !important; color: #f8fafc !important; border: 1px dashed #94a3b8; }
-    .reply-quote { font-size: 11px; background: rgba(0,0,0,0.08); border-left: 3px solid rgba(0,0,0,0.3); padding: 4px 8px; margin-bottom: 5px; border-radius: 4px; opacity: 0.85; }
-    body.theme-dark .reply-quote { background: rgba(255,255,255,0.12); border-left-color: rgba(255,255,255,0.5); }
-    .system-msg { background: rgba(0,0,0,0.35); color: #fff; font-size: 13px; border-radius: 12px; padding: 8px 12px; }
-    .poll-card { background: #ffffff; color: #0f172a; border: 2px solid #3498db; border-radius: 16px; padding: 12px; min-width: 210px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
-    .poll-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #1e293b; }
-    .poll-opt { display: flex; justify-content: space-between; align-items: center; width: 100%; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #334155; cursor: pointer; text-align: left; }
-    .poll-opt.voted { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; }
-    .message a { color: #0066cc; text-decoration: underline; }
-    body.theme-dark .mine a { color: #cce6ff; }
-    body.theme-dark .other a { color: #66b3ff; }
-    .stamp { font-size: 48px; background: transparent !important; padding: 2px 4px; line-height: 1.1; }
-    .draw-img { max-width: 210px; max-height: 240px; border-radius: 12px; background: #fff; display: block; object-fit: contain; }
-    .meta-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 0 4px; }
-    .time { font-size: 10px; color: rgba(255,255,255,0.85); }
-    .mini-btn { background: none; border: none; font-size: 12px; cursor: pointer; opacity: 0.8; padding: 0 2px; }
-    .reaction-badge { background: rgba(255,255,255,0.9); color: #000; font-size: 11px; padding: 1px 6px; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
-    #typing-bar { font-size: 11px; color: #fff; background: rgba(0,0,0,0.25); padding: 3px 12px; display: none; }
-    #reply-bar { background: #e3eaf2; padding: 6px 12px; font-size: 12px; color: #2c3e50; display: none; justify-content: space-between; align-items: center; border-top: 1px solid #ccc; }
-    #reply-cancel { background: none; border: none; font-size: 15px; font-weight: bold; color: #7f8c8d; cursor: pointer; padding: 0 6px; }
-    .sub-panel { background-color: #eef1f5; border-top: 1px solid #ccc; padding: 10px; display: none; }
-    #stamp-panel { grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
-    .stamp-item { font-size: 28px; padding: 6px; background: white; border-radius: 10px; cursor: pointer; user-select: none; }
-    #quick-panel { grid-template-columns: repeat(2, 1fr); gap: 6px; text-align: center; }
-    .quick-item { font-size: 13px; font-weight: bold; padding: 9px 6px; background: white; border-radius: 10px; cursor: pointer; border: 1px solid #ddd; color: #1e293b; }
-    #game-panel { grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
-    .game-item { font-size: 11px; font-weight: bold; padding: 9px 3px; background: white; border-radius: 10px; cursor: pointer; border: 1px solid #ddd; }
-    #room-panel { flex-direction: column; gap: 8px; }
-    .room-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .room-chip { background: #fff; border: 1px solid #ccc; border-radius: 14px; padding: 5px 10px; font-size: 11px; cursor: pointer; font-family: monospace; font-weight: bold; }
-    .room-input-row { display: flex; gap: 6px; align-items: center; }
-    #room-num-input { flex: 1; padding: 8px 12px; border: 1px solid #bbb; border-radius: 10px; font-size: 16px; font-family: monospace; letter-spacing: 2px; text-align: center; outline: none; background: #fff; }
-    #draw-panel { flex-direction: column; align-items: center; gap: 8px; }
-    #draw-canvas { background: white; border: 1px solid #bbb; border-radius: 10px; touch-action: none; }
-    .draw-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
-    .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.4); cursor: pointer; }
-    .draw-btn { padding: 5px 10px; border: none; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; background: #fff; border: 1px solid #ccc; }
-    #input-area { background-color: #f8f9fa; padding: 8px 5px; display: flex; align-items: center; gap: 4px; border-top: 1px solid #ddd; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 14px; cursor: pointer; flex-shrink: 0; }
-    #msg-input { flex: 1; padding: 8px 10px; border: 1px solid #ccc; border-radius: 20px; font-size: 16px; outline: none; min-width: 0; }
-    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 11px; height: 30px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; flex-shrink: 0; }
-    #img-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 999; justify-content: center; align-items: center; padding: 15px; }
-    #img-modal img { max-width: 100%; max-height: 90dvh; border-radius: 10px; background: #fff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 32px 20px 28px;
+      text-align: center;
+    }
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .logo-text {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #ffffff;
+    }
+    header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #e2e8f0;
+      letter-spacing: 0.5px;
+    }
+    header p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+      font-family: monospace;
+    }
+    main {
+      flex: 1;
+      max-width: 600px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+    .card p {
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #3498db, #2ecc71);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 12px;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
   </style>
 </head>
 <body>
   <header>
-    <div class="header-left">
-      <div class="title-row"><h1>your chat</h1><span id="online-badge">🟢 1人</span></div>
-      <span id="room-label">000.00.yourchat.ID</span>
+    <div class="logo-wrap">
+      <svg width="68" height="68" viewBox="0 0 100 100" xmlns="http://w3.org">
+        <defs>
+          <linearGradient id="yourGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3498db"/>
+            <stop offset="100%" stop-color="#2ecc71"/>
+          </linearGradient>
+        </defs>
+        <rect x="8" y="8" width="84" height="84" rx="22" fill="url(#yourGrad)"/>
+        <path d="M32 32 L50 54 L68 32" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M50 54 L50 72" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="72" cy="68" r="6" fill="#ffffff"/>
+      </svg>
+      <span class="logo-text">YOUR</span>
     </div>
-    <div class="header-btns">
-      <button id="search-btn" class="top-btn" type="button">🔍</button>
-      <button id="theme-btn" class="top-btn" type="button">🎨</button>
-      <button id="clear-btn" class="top-btn" type="button">🗑️</button>
-      <button id="room-btn" class="top-btn" type="button">合言葉</button>
-      <button id="name-btn" class="top-btn" type="button">名前</button>
-    </div>
+    <h1>Your Communication Group</h1>
+    <p>yourcommunicationgroup.com</p>
   </header>
-  <div id="search-bar">
-    <input type="text" id="search-input" placeholder="メッセージを検索...">
-    <button id="search-close" type="button">✕</button>
-  </div>
-  <div id="pin-bar"><span id="pin-text"></span><button id="pin-close" type="button">✕</button></div>
-  <div id="error-banner"></div>
-  <div id="chat-box"></div>
-  <div id="typing-bar"></div>
-  <div id="stamp-panel" class="sub-panel">
-    <div class="stamp-item">👍</div><div class="stamp-item">😂</div><div class="stamp-item">🎉</div>
-    <div class="stamp-item">😭</div><div class="stamp-item">❤️</div><div class="stamp-item">🙇</div>
-    <div class="stamp-item">🔥</div><div class="stamp-item">✨</div><div class="stamp-item">🆗</div>
-    <div class="stamp-item">❓</div><div class="stamp-item">💤</div><div class="stamp-item">🚀</div>
-  </div>
-  <div id="quick-panel" class="sub-panel">
-    <div class="quick-item">了解！👍</div>
-    <div class="quick-item">ありがとう！🙏</div>
-    <div class="quick-item">今向かってる！🏃</div>
-    <div class="quick-item">おつかれさま！✨</div>
-    <div class="quick-item">ちょっと待って！⏳</div>
-    <div class="quick-item">おやすみ〜💤</div>
-  </div>
-  <div id="game-panel" class="sub-panel">
-    <div class="game-item" data-cmd="/poll">📊 投票</div>
-    <div class="game-item" data-cmd="/secret">🤫 秘密</div>
-    <div class="game-item" data-cmd="/quiz">🧠 クイズ</div>
-    <div class="game-item" data-cmd="/amida">🪜 あみだ</div>
-    <div class="game-item" data-cmd="/omikuji">⛩️ おみくじ</div>
-    <div class="game-item" data-cmd="/dice">🎲 サイコロ</div>
-    <div class="game-item" data-cmd="/coin">🪙 コイン</div>
-    <div class="game-item" data-cmd="/janken">✊ じゃんけん</div>
-  </div>
-  <div id="room-panel" class="sub-panel">
-    <div style="font-size:11px;color:#555;font-weight:bold;">合言葉履歴（タップで移動）</div>
-    <div id="room-history-list" class="room-list"></div>
-    <div class="room-input-row">
-      <input type="tel" id="room-num-input" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="5桁の数字 (例:12345)">
-      <button id="new-room-btn" class="draw-btn" style="background:#3498db;color:#fff;border:none;padding:9px 14px;" type="button">入室</button>
-      <button id="rand-room-btn" class="draw-btn" style="background:#2ecc71;color:#fff;border:none;padding:9px 10px;" type="button">🎲発行</button>
+  <main>
+    <div class="card">
+      <h2>💬 your chat (ver.1.7)</h2>
+      <p>合言葉（000.00.yourchat.ID）で今すぐつながる、シンプル＆高機能なリアルタイムチャットサービスです。</p>
+      <a href="https://saneyukisugawara0827-creator.github.io/Your-chat-ver.1.7/" class="btn">your chat を開く</a>
     </div>
-  </div>
-  <div id="draw-panel" class="sub-panel">
-    <canvas id="draw-canvas" width="260" height="160"></canvas>
-    <div class="draw-controls">
-      <div class="color-dot" style="background:#000" data-color="#000000"></div>
-      <div class="color-dot" style="background:#e74c3c" data-color="#e74c3c"></div>
-      <div class="color-dot" style="background:#3498db" data-color="#3498db"></div>
-      <div class="color-dot" style="background:#2ecc71" data-color="#2ecc71"></div>
-      <button class="draw-btn size-btn" data-size="2" type="button">細</button>
-      <button class="draw-btn size-btn" data-size="5" type="button">中</button>
-      <button class="draw-btn size-btn" data-size="10" type="button">太</button>
-      <button id="draw-clear" class="draw-btn" type="button">消す</button>
-      <button id="draw-send" class="draw-btn" style="background:#3498db;color:#fff;border:none;" type="button">送信</button>
+
+    <div class="card">
+      <h2>📌 グループについて</h2>
+      <p>人と人とのコミュニケーションをもっと楽しく、身近にするWebツールやアプリを開発・運営しています。</p>
     </div>
-  </div>
-  <div id="reply-bar"><span id="reply-text"></span><button id="reply-cancel" type="button">✕</button></div>
-  <div id="input-area">
-    <button id="stamp-toggle-btn" class="icon-btn" type="button">😊</button>
-    <button id="quick-toggle-btn" class="icon-btn" type="button">⚡</button>
-    <button id="draw-toggle-btn" class="icon-btn" type="button">✏️</button>
-    <button id="photo-btn" class="icon-btn" type="button">🖼️</button>
-    <button id="game-toggle-btn" class="icon-btn" type="button">🎲</button>
-    <input type="file" id="photo-input" accept="image/*" style="display:none;">
-    <input type="text" id="msg-input" placeholder="メッセージ..." autocomplete="off">
-    <button id="send-btn" type="button">送信</button>
-  </div>
-  <div id="img-modal"><img id="modal-img" src="" alt="拡大画像"></div>
-  <script>
-    (function() {
-      const c = document.createElement("canvas"); c.width = 180; c.height = 180;
-      const g = c.getContext("2d");
-      const grad = g.createLinearGradient(0, 0, 180, 180);
-      grad.addColorStop(0, "#3498db"); grad.addColorStop(1, "#2ecc71");
-      g.fillStyle = grad; g.fillRect(0, 0, 180, 180);
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(90, 82, 52, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.moveTo(55, 115); g.lineTo(42, 142); g.lineTo(78, 126); g.fill();
-      g.fillStyle = "#3498db";
-      [68, 90, 112].forEach(x => { g.beginPath(); g.arc(x, 82, 7, 0, Math.PI * 2); g.fill(); });
-      const u = c.toDataURL("image/png");
-      document.getElementById("apple-icon").href = u; document.getElementById("fav-icon").href = u;
-    })();
-    const errorBanner = document.getElementById("error-banner");
-    function showError(msg) { errorBanner.style.display = "block"; errorBanner.textContent = "エラー: " + msg; }
-    function playPopSound() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = "sine"; osc.frequency.setValueAtTime(660, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.1, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.1);
-      } catch (e) {}
-    }
-    const themes = ["", "theme-dark", "theme-pink"];
-    let themeIdx = Number(localStorage.getItem("chatThemeIdx") || 0);
-    if (themes[themeIdx]) document.body.classList.add(themes[themeIdx]);
-    document.getElementById("theme-btn").addEventListener("click", () => {
-      if (themes[themeIdx]) document.body.classList.remove(themes[themeIdx]);
-      themeIdx = (themeIdx + 1) % themes.length;
-      if (themes[themeIdx]) document.body.classList.add(themes[themeIdx]);
-      localStorage.setItem("chatThemeIdx", themeIdx);
-    });
-    const imgModal = document.getElementById("img-modal"), modalImg = document.getElementById("modal-img");
-    imgModal.addEventListener("click", () => { imgModal.style.display = "none"; });
+  </main>
 
-    const searchBar = document.getElementById("search-bar"), searchInput = document.getElementById("search-input");
-    document.getElementById("search-btn").addEventListener("click", () => {
-      const open = searchBar.style.display === "flex";
-      searchBar.style.display = open ? "none" : "flex";
-      if (!open) searchInput.focus(); else { searchInput.value = ""; filterMessages(""); }
-    });
-    document.getElementById("search-close").addEventListener("click", () => {
-      searchBar.style.display = "none"; searchInput.value = ""; filterMessages("");
-    });
-    function filterMessages(kw) {
-      const q = kw.toLowerCase();
-      document.querySelectorAll(".msg-wrapper").forEach(el => {
-        const txt = (el.dataset.search || "").toLowerCase();
-        el.style.display = (!q || txt.includes(q)) ? "flex" : "none";
-      });
-    }
-    searchInput.addEventListener("input", e => filterMessages(e.target.value));
-  </script>
-  <script>
-    function loadScript(src) {
-      return new Promise((res, rej) => {
-        const s = document.createElement("script"); s.src = src; s.onload = res;
-        s.onerror = () => rej(new Error("通信エラー: " + src)); document.head.appendChild(s);
-      });
-    }
-    function escapeHTML(str) { const d = document.createElement("div"); d.textContent = str; return d.innerHTML; }
-    function linkify(txt) {
-      const r = new RegExp("(htt" + "ps?:\\/\\/[^\\s<]+)", "g");
-      return txt.replace(r, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-    }
-
-    function formatRoomCode(raw) {
-      const digits = String(raw || "").replace(/[^0-9]/g, "");
-      if (digits.length === 0) return "000.00.yourchat.ID";
-      const padded = digits.padEnd(5, "0").slice(0, 5);
-      return padded.slice(0, 3) + "." + padded.slice(3, 5) + ".yourchat.ID";
-    }
-
-    function toDbKey(displayCode) {
-      return displayCode.replace(/\./g, "_");
-    }
-
-    function generateRandomCode() {
-      const n1 = Math.floor(Math.random() * 1000).toString().padStart(3, "0");
-      const n2 = Math.floor(Math.random() * 100).toString().padStart(2, "0");
-      return n1 + "." + n2 + ".yourchat.ID";
-    }
-
-    const DEFAULT_ROOM = "000.00.yourchat.ID";
-    let chatRef = null, presenceRef = null, pinRef = null, typingRef = null, myPresenceKey = null, replyTarget = null;
-    let myName = localStorage.getItem("chatUserName") || "";
-    let currentRoom = formatRoomCode(localStorage.getItem("chatYourChatId") || DEFAULT_ROOM);
-
-    function saveRoomHistory(room) {
-      let list = JSON.parse(localStorage.getItem("chatYourChatIdList") || '["000.00.yourchat.ID"]');
-      if (!list.includes(room)) { list.unshift(room); if (list.length > 8) list.pop(); localStorage.setItem("chatYourChatIdList", JSON.stringify(list)); }
-    }
-    function setReply(sender, text) {
-      replyTarget = { name: sender, text: text };
-      document.getElementById("reply-text").textContent = "↩️ " + sender + ": " + text.slice(0, 20) + (text.length > 20 ? "..." : "");
-      document.getElementById("reply-bar").style.display = "flex"; document.getElementById("msg-input").focus();
-    }
-    function clearReply() { replyTarget = null; document.getElementById("reply-bar").style.display = "none"; }
-    document.getElementById("reply-cancel").addEventListener("click", clearReply);
-
-    function renderPollBody(container, key, data) {
-      const poll = data.poll;
-      if (!poll || !poll.options) return;
-      const safeUser = (myName || "ゲスト").replace(/[.#$\[\]\/]/g, "_");
-      const votes = poll.votes || {};
-      let html = '<div class="poll-title">📊 ' + escapeHTML(poll.question) + '</div>';
-      poll.options.forEach((opt, idx) => {
-        const count = Object.values(votes).filter(v => v === idx).length;
-        const isVoted = votes[safeUser] === idx;
-        html += '<button class="poll-opt ' + (isVoted ? 'voted' : '') + '" data-idx="' + idx + '" type="button"><span>' + escapeHTML(opt) + '</span><span>' + count + '票</span></button>';
-      });
-      container.innerHTML = html;
-      container.querySelectorAll(".poll-opt").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.dataset.idx);
-          chatRef.child(key).child("poll/votes/" + safeUser).set(idx);
-        });
-      });
-    }
-  </script>
-  <script>
-    async function initFirebaseChat() {
-      try {
-        const base = "https://www.gstatic" + ".com/firebasejs/10.12.2/";
-        await loadScript(base + "firebase-app-compat.js");
-        await loadScript(base + "firebase-database-compat.js");
-        const pid = "your-chat-d7d75";
-        firebase.initializeApp({
-          apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
-          authDomain: pid + ".firebaseapp" + ".com",
-          databaseURL: "https://" + pid + "-default-rtdb.firebaseio" + ".com",
-          projectId: pid, storageBucket: pid + ".firebasestorage" + ".app",
-          messagingSenderId: "980282020352", appId: "1:980282020352:web:437bf0211ce263bea4bee5"
-        });
-        const db = firebase.database();
-        const chatBox = document.getElementById("chat-box"), roomLabel = document.getElementById("room-label"), nameBtn = document.getElementById("name-btn");
-        const onlineBadge = document.getElementById("online-badge"), pinBar = document.getElementById("pin-bar"), pinText = document.getElementById("pin-text"), typingBar = document.getElementById("typing-bar");
-
-        if (!myName) { myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト"; localStorage.setItem("chatUserName", myName); }
-        nameBtn.textContent = myName;
-        document.getElementById("pin-close").addEventListener("click", () => { if (pinRef && confirm("ピン留めを解除しますか？")) pinRef.remove(); });
-
-        window.joinRoom = function(roomInput) {
-          if (chatRef) chatRef.off(); if (pinRef) pinRef.off(); if (typingRef) typingRef.off();
-          if (presenceRef) { presenceRef.off(); if (myPresenceKey) presenceRef.child(myPresenceKey).remove(); }
-          chatBox.innerHTML = ""; clearReply(); let isInitialLoad = true;
-
-          currentRoom = formatRoomCode(roomInput);
-          const dbKey = toDbKey(currentRoom);
-          localStorage.setItem("chatYourChatId", currentRoom); saveRoomHistory(currentRoom);
-          roomLabel.textContent = currentRoom;
-
-          presenceRef = db.ref("presence/" + dbKey);
-          const myNode = presenceRef.push(); myPresenceKey = myNode.key; myNode.set(myName); myNode.onDisconnect().remove();
-          presenceRef.on("value", s => { onlineBadge.textContent = "🟢 " + (s.numChildren() || 1) + "人"; });
-
-          pinRef = db.ref("pins/" + dbKey);
-          pinRef.on("value", s => { const v = s.val(); pinText.textContent = v ? "📌 " + v : ""; pinBar.style.display = v ? "flex" : "none"; });
-
-          typingRef = db.ref("typing/" + dbKey);
-          typingRef.on("value", s => {
-            const others = Object.keys(s.val() || {}).filter(n => n !== myName);
-            typingBar.textContent = others.length ? "✍️ " + others.join(", ") + " が入力中..." : "";
-            typingBar.style.display = others.length ? "block" : "none";
-          });
-
-          chatRef = db.ref("rooms/" + dbKey);
-          chatRef.on("child_added", snap => {
-            const key = snap.key, data = snap.val(); if (!data) return;
-            const isMine = data.name === myName;
-            if (!isInitialLoad && !isMine) playPopSound();
-
-            const wrapper = document.createElement("div"); wrapper.id = "msg-" + key;
-            wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
-            wrapper.dataset.search = (data.name || "") + " " + (data.type === "draw" || data.type === "secret" ? "" : (data.text || "")) + " " + (data.poll ? data.poll.question : "");
-
-            const nameDiv = !isMine ? '<div class="sender-name">' + escapeHTML(data.name || "名無し") + '</div>' : "";
-
-            if (data.type === "poll" && data.poll) {
-              wrapper.innerHTML = nameDiv + '<div class="poll-card"></div><div class="meta-row"><span class="time">' + (data.time || "") + '</span></div>';
-              renderPollBody(wrapper.querySelector(".poll-card"), key, data);
-              chatBox.appendChild(wrapper); chatBox.scrollTop = chatBox.scrollHeight;
-              return;
-            }
-
-            const isStamp = data.type === "stamp", isDraw = data.type === "draw", isSystem = data.type === "system", isSecret = data.type === "secret";
-            const msgClass = "message " + (isMine ? "mine" : "other") + (isStamp ? " stamp" : "") + (isSystem ? " system-msg" : "") + (isSecret ? " secret-box" : "");
-            const quoteHtml = data.replyTo ? '<div class="reply-quote">↩️ ' + escapeHTML(data.replyTo.name) + ': ' + escapeHTML(data.replyTo.text) + '</div>' : "";
-            const bodyHtml = isSecret ? '🤫 タップして秘密を表示' : (isDraw ? '<img class="draw-img" src="' + data.text + '" alt="画像">' : ((isStamp || isSystem) ? escapeHTML(data.text || "") : linkify(escapeHTML(data.text || ""))));
-            const reactHtml = data.reaction ? '<span class="reaction-badge">' + escapeHTML(data.reaction) + '</span>' : "";
-            const actionBtns = !isSystem ? '<button class="mini-btn reply-mini" type="button">↩️</button><button class="mini-btn pin-mini" type="button">📌</button>' : "";
-
-            wrapper.innerHTML = nameDiv + '<div class="' + msgClass + '">' + quoteHtml + bodyHtml + '</div><div class="meta-row">' + actionBtns + '<span class="time">' + (data.time || "") + '</span><span class="react-slot">' + reactHtml + '</span></div>';
-
-            if (!isSystem) {
-              wrapper.querySelector(".reply-mini").addEventListener("click", () => setReply(data.name || "名無し", isDraw ? "[画像]" : (isSecret ? "[秘密]" : (data.text || ""))));
-              wrapper.querySelector(".pin-mini").addEventListener("click", () => { if (confirm("ピン留めしますか？")) pinRef.set((data.name || "名無し") + ": " + (isDraw ? "[画像]" : (isSecret ? "[秘密]" : (data.text || "")))); });
-            }
-            let secretOpened = false;
-            wrapper.querySelector(".message").addEventListener("click", e => {
-              if (e.target.tagName === "A") return;
-              if (isSecret && !secretOpened) {
-                secretOpened = true;
-                e.currentTarget.classList.remove("secret-box");
-                e.currentTarget.innerHTML = '🔓 ' + escapeHTML(data.text || "");
-                return;
-              }
-              if (e.target.tagName === "IMG") { modalImg.src = e.target.src; imgModal.style.display = "flex"; return; }
-              if (isMine) { if (confirm("このメッセージを取り消しますか？")) chatRef.child(key).remove(); }
-              else { const m = ["", "👍", "❤️", "😂", "🎉"]; chatRef.child(key).update({ reaction: m[(m.indexOf(data.reaction || "") + 1) % m.length] }); }
-            });
-            chatBox.appendChild(wrapper); chatBox.scrollTop = chatBox.scrollHeight;
-          }, err => showError("読み込み失敗: " + err.message));
-
-          chatRef.on("child_changed", s => {
-            const el = document.getElementById("msg-" + s.key), d = s.val();
-            if (!el || !d) return;
-            if (d.type === "poll" && d.poll) {
-              const card = el.querySelector(".poll-card");
-              if (card) renderPollBody(card, s.key, d);
-              return;
-            }
-            const slot = el.querySelector(".react-slot");
-            if (slot) slot.innerHTML = d.reaction ? '<span class="reaction-badge">' + escapeHTML(d.reaction) + '</span>' : "";
-          });
-          chatRef.on("child_removed", s => { const el = document.getElementById("msg-" + s.key); if (el) el.remove(); });
-          setTimeout(() => { isInitialLoad = false; }, 1000);
-        };
-        window.joinRoom(currentRoom);
-      } catch (e) { showError(e.message); }
-    }
-    initFirebaseChat();
-  </script>
-  <script>
-    const msgInput = document.getElementById("msg-input");
-    const stampPanel = document.getElementById("stamp-panel"), drawPanel = document.getElementById("draw-panel");
-    const gamePanel = document.getElementById("game-panel"), roomPanel = document.getElementById("room-panel");
-    const quickPanel = document.getElementById("quick-panel");
-
-    function closeAllPanels() {
-      stampPanel.style.display = "none"; drawPanel.style.display = "none";
-      gamePanel.style.display = "none"; roomPanel.style.display = "none";
-      quickPanel.style.display = "none";
-    }
-
-    let typingTimer = null;
-    msgInput.addEventListener("input", () => {
-      if (!typingRef || !myName) return;
-      const safe = myName.replace(/[.#$\[\]\/]/g, "_");
-      typingRef.child(safe).set(true); typingRef.child(safe).onDisconnect().remove();
-      clearTimeout(typingTimer); typingTimer = setTimeout(() => typingRef.child(safe).remove(), 2500);
-    });
-
-    function postData(content, type, extra) {
-      if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
-      if (typingRef && myName) typingRef.child(myName.replace(/[.#$\[\]\/]/g, "_")).remove();
-      const now = new Date();
-      const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-      const payload = Object.assign({ name: myName, text: content, type: type || "text", time: timeStr }, extra || {});
-      if (replyTarget && (!type || type === "text")) payload.replyTo = { name: replyTarget.name, text: replyTarget.text.slice(0, 30) };
-      chatRef.push(payload).then(() => { if (!type || type === "text") { msgInput.value = ""; clearReply(); } errorBanner.style.display = "none"; }).catch(err => showError("送信失敗: " + err.message));
-    }
-
-    function createPoll() {
-      const q = prompt("投票の質問を入力してください\n（例：今日のご飯は何にする？）");
-      if (!q || !q.trim()) return;
-      const rawOpts = prompt("選択肢を「、」または「,」で区切って入力してください\n（例：ラーメン、カレー、寿司）", "賛成、反対");
-      if (!rawOpts || !rawOpts.trim()) return;
-      const opts = rawOpts.split(/[,、]/).map(s => s.trim()).filter(Boolean);
-      if (opts.length < 2) { alert("選択肢は2つ以上入力してください"); return; }
-      postData(q.trim(), "poll", { poll: { question: q.trim(), options: opts } });
-    }
-
-    function handleCommand(cmd) {
-      if (cmd === "/poll") { createPoll(); return true; }
-      if (cmd === "/secret") {
-        const s = prompt("秘密のメッセージ（タップするまで隠れます）を入力してください");
-        if (s && s.trim()) postData(s.trim(), "secret");
-        return true;
-      }
-      if (cmd === "/quiz") {
-        const qs = ["日本で一番高い山は？ → 富士山", "1年は何日？（平年） → 365日", "パンはパンでも食べられないパンは？ → フライパン", "太陽が昇る方角は？ → 東", "虹は全部で何色？ → 7色"];
-        postData("🧠 クイズ出題（" + myName + "）：\n" + qs[Math.floor(Math.random() * qs.length)], "system");
-        return true;
-      }
-      if (cmd === "/amida") {
-        const mems = prompt("参加メンバーや選択肢を「、」で区切って入力（抽選します）", "Aさん、Bさん、Cさん");
-        if (mems && mems.trim()) {
-          const arr = mems.split(/[,、]/).map(s => s.trim()).filter(Boolean);
-          postData("🪜 あみだくじ結果（" + myName + "）：\n当たりは【 " + arr[Math.floor(Math.random() * arr.length)] + " 】です！🎉", "system");
-        }
-        return true;
-      }
-      if (cmd === "/omikuji") { const l = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"]; postData("⛩️ " + myName + "のおみくじ：【 " + l[Math.floor(Math.random() * l.length)] + " 】", "system"); return true; }
-      if (cmd === "/dice") { postData("🎲 " + myName + "のサイコロ：【 " + (Math.floor(Math.random() * 6) + 1) + " 】", "system"); return true; }
-      if (cmd === "/coin") { postData("🪙 " + myName + "のコイントス：【 " + (Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙") + " 】", "system"); return true; }
-      if (cmd === "/janken") { const h = ["グー ✊", "チョキ ✌️", "パー 🖐️"]; postData("✊ " + myName + "のじゃんけん：【 " + h[Math.floor(Math.random() * 3)] + " 】", "system"); return true; }
-      return false;
-    }
-
-    function sendMessage() { const t = msgInput.value.trim(); if (!t) return; if (handleCommand(t)) { msgInput.value = ""; return; } postData(t, "text"); }
-    document.getElementById("send-btn").addEventListener("click", sendMessage);
-    msgInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMessage(); } });
-
-    const photoInput = document.getElementById("photo-input");
-    document.getElementById("photo-btn").addEventListener("click", () => photoInput.click());
-    photoInput.addEventListener("change", e => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const max = 400; let w = img.width, h = img.height;
-          if (w > h && w > max) { h = Math.round(h * max / w); w = max; } else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
-          const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
-          postData(c.toDataURL("image/jpeg", 0.65), "draw"); photoInput.value = "";
-        };
-        img.src = ev.target.result;
-      };
-      r.readAsDataURL(f);
-    });
-
-    document.getElementById("name-btn").addEventListener("click", () => {
-      const n = prompt("新しい名前を入力してください", myName);
-      if (n && n.trim()) { myName = n.trim(); localStorage.setItem("chatUserName", myName); document.getElementById("name-btn").textContent = myName; }
-    });
-
-    const roomNumInput = document.getElementById("room-num-input");
-    document.getElementById("room-btn").addEventListener("click", () => {
-      const isOpen = roomPanel.style.display === "flex"; closeAllPanels();
-      if (!isOpen) {
-        const listEl = document.getElementById("room-history-list"); listEl.innerHTML = "";
-        JSON.parse(localStorage.getItem("chatYourChatIdList") || '["000.00.yourchat.ID"]').forEach(r => {
-          const b = document.createElement("button"); b.type = "button"; b.className = "room-chip"; b.textContent = r;
-          b.addEventListener("click", () => { if (window.joinRoom) window.joinRoom(r); closeAllPanels(); }); listEl.appendChild(b);
-        });
-        roomNumInput.value = "";
-        roomPanel.style.display = "flex";
-        roomNumInput.focus();
-      }
-    });
-    function enterNumberRoom() {
-      const val = roomNumInput.value.trim();
-      if (!val) return;
-      if (window.joinRoom) { window.joinRoom(val); closeAllPanels(); roomNumInput.value = ""; }
-    }
-    document.getElementById("new-room-btn").addEventListener("click", enterNumberRoom);
-    roomNumInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enterNumberRoom(); } });
-
-    document.getElementById("rand-room-btn").addEventListener("click", () => {
-      const code = generateRandomCode();
-      if (window.joinRoom) { window.joinRoom(code); closeAllPanels(); }
-      alert("新しい合言葉を発行しました：\n\n【 " + code + " 】\n\n数字5桁（" + code.replace(/[^0-9]/g, "") + "）を友達に教えてください！");
-    });
-    document.getElementById("clear-btn").addEventListener("click", () => { if (chatRef && confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove(); });
-    document.getElementById("stamp-toggle-btn").addEventListener("click", () => { const o = stampPanel.style.display === "grid"; closeAllPanels(); if (!o) stampPanel.style.display = "grid"; });
-    document.getElementById("quick-toggle-btn").addEventListener("click", () => { const o = quickPanel.style.display === "grid"; closeAllPanels(); if (!o) quickPanel.style.display = "grid"; });
-    document.getElementById("game-toggle-btn").addEventListener("click", () => { const o = gamePanel.style.display === "grid"; closeAllPanels(); if (!o) gamePanel.style.display = "grid"; });
-    document.getElementById("draw-toggle-btn").addEventListener("click", () => { const o = drawPanel.style.display === "flex"; closeAllPanels(); if (!o) drawPanel.style.display = "flex"; });
-    document.querySelectorAll(".stamp-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "stamp"); closeAllPanels(); }));
-    document.querySelectorAll(".quick-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "text"); closeAllPanels(); }));
-    document.querySelectorAll(".game-item").forEach(i => i.addEventListener("click", () => { handleCommand(i.dataset.cmd); closeAllPanels(); }));
-  </script>
-  <script>
-    const canvas = document.getElementById("draw-canvas");
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 3;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#000";
-
-    let drawing = false;
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
-      const cx = e.touches ? e.touches[0].clientX : e.clientX;
-      const cy = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: cx - r.left, y: cy - r.top };
-    }
-    function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-    function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-    function endDraw() { drawing = false; }
-
-    canvas.addEventListener("mousedown", startDraw);
-    canvas.addEventListener("mousemove", moveDraw);
-    canvas.addEventListener("mouseup", endDraw);
-    canvas.addEventListener("touchstart", startDraw, { passive: false });
-    canvas.addEventListener("touchmove", moveDraw, { passive: false });
-    canvas.addEventListener("touchend", endDraw);
-
-    document.querySelectorAll(".color-dot").forEach(d => d.addEventListener("click", () => { ctx.strokeStyle = d.dataset.color; }));
-    document.querySelectorAll(".size-btn").forEach(b => b.addEventListener("click", () => { ctx.lineWidth = Number(b.dataset.size); }));
-    document.getElementById("draw-clear").addEventListener("click", () => {
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    });
-    document.getElementById("draw-send").addEventListener("click", () => {
-      postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      closeAllPanels();
-    });
-  </script>
+  <footer>
+    &copy; 2026 Your Communication Group
+  </footer>
 </body>
 </html>
