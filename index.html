@@ -17,12 +17,15 @@
     html, body { height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; transition: background-color 0.3s; }
     header { background-color: var(--header-bg); color: white; padding: 10px 8px; display: flex; justify-content: space-between; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); gap: 4px; }
     .header-left { display: flex; flex-direction: column; overflow: hidden; }
-    .title-row { display: flex; align-items: center; gap: 6px; }
-    header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
-    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+    .title-row { display: flex; align-items: center; gap: 5px; }
+    header h1 { font-size: 14px; white-space: nowrap; letter-spacing: 0.5px; }
+    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
     #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
-    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
-    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 8px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+    .header-btns { display: flex; gap: 3px; flex-shrink: 0; }
+    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 7px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+    #search-bar { background: #f1f5f9; padding: 6px 10px; display: none; gap: 6px; align-items: center; border-bottom: 1px solid #cbd5e1; }
+    #search-input { flex: 1; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 14px; outline: none; }
+    #search-close { background: none; border: none; font-size: 14px; color: #64748b; padding: 0 6px; cursor: pointer; }
     #pin-bar { background: rgba(255, 250, 205, 0.95); color: #333; font-size: 12px; padding: 6px 10px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.15); }
     #pin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: bold; }
     #pin-close { background: none; border: none; font-size: 14px; color: #666; padding-left: 8px; cursor: pointer; }
@@ -40,6 +43,10 @@
     .reply-quote { font-size: 11px; background: rgba(0,0,0,0.08); border-left: 3px solid rgba(0,0,0,0.3); padding: 4px 8px; margin-bottom: 5px; border-radius: 4px; opacity: 0.85; }
     body.theme-dark .reply-quote { background: rgba(255,255,255,0.12); border-left-color: rgba(255,255,255,0.5); }
     .system-msg { background: rgba(0,0,0,0.35); color: #fff; font-size: 13px; border-radius: 12px; padding: 8px 12px; }
+    .poll-card { background: #ffffff; color: #0f172a; border: 2px solid #3498db; border-radius: 16px; padding: 12px; min-width: 210px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+    .poll-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #1e293b; }
+    .poll-opt { display: flex; justify-content: space-between; align-items: center; width: 100%; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #334155; cursor: pointer; text-align: left; }
+    .poll-opt.voted { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; }
     .message a { color: #0066cc; text-decoration: underline; }
     body.theme-dark .mine a { color: #cce6ff; }
     body.theme-dark .other a { color: #66b3ff; }
@@ -80,12 +87,17 @@
       <span id="room-label">部屋: 全体ルーム</span>
     </div>
     <div class="header-btns">
+      <button id="search-btn" class="top-btn" type="button">🔍</button>
       <button id="theme-btn" class="top-btn" type="button">🎨</button>
       <button id="clear-btn" class="top-btn" type="button">🗑️</button>
       <button id="room-btn" class="top-btn" type="button">合言葉</button>
       <button id="name-btn" class="top-btn" type="button">名前</button>
     </div>
   </header>
+  <div id="search-bar">
+    <input type="text" id="search-input" placeholder="メッセージを検索...">
+    <button id="search-close" type="button">✕</button>
+  </div>
   <div id="pin-bar"><span id="pin-text"></span><button id="pin-close" type="button">✕</button></div>
   <div id="error-banner"></div>
   <div id="chat-box"></div>
@@ -97,6 +109,7 @@
     <div class="stamp-item">❓</div><div class="stamp-item">💤</div><div class="stamp-item">🚀</div>
   </div>
   <div id="game-panel" class="sub-panel">
+    <div class="game-item" data-cmd="/poll">📊 投票を作る</div>
     <div class="game-item" data-cmd="/omikuji">⛩️ おみくじ</div>
     <div class="game-item" data-cmd="/dice">🎲 サイコロ</div>
     <div class="game-item" data-cmd="/coin">🪙 コイントス</div>
@@ -172,6 +185,25 @@
     });
     const imgModal = document.getElementById("img-modal"), modalImg = document.getElementById("modal-img");
     imgModal.addEventListener("click", () => { imgModal.style.display = "none"; });
+
+    // メッセージ検索機能
+    const searchBar = document.getElementById("search-bar"), searchInput = document.getElementById("search-input");
+    document.getElementById("search-btn").addEventListener("click", () => {
+      const open = searchBar.style.display === "flex";
+      searchBar.style.display = open ? "none" : "flex";
+      if (!open) searchInput.focus(); else { searchInput.value = ""; filterMessages(""); }
+    });
+    document.getElementById("search-close").addEventListener("click", () => {
+      searchBar.style.display = "none"; searchInput.value = ""; filterMessages("");
+    });
+    function filterMessages(kw) {
+      const q = kw.toLowerCase();
+      document.querySelectorAll(".msg-wrapper").forEach(el => {
+        const txt = (el.dataset.search || "").toLowerCase();
+        el.style.display = (!q || txt.includes(q)) ? "flex" : "none";
+      });
+    }
+    searchInput.addEventListener("input", e => filterMessages(e.target.value));
   </script>
   <script>
     function loadScript(src) {
@@ -200,6 +232,26 @@
     }
     function clearReply() { replyTarget = null; document.getElementById("reply-bar").style.display = "none"; }
     document.getElementById("reply-cancel").addEventListener("click", clearReply);
+
+    function renderPollBody(container, key, data) {
+      const poll = data.poll;
+      if (!poll || !poll.options) return;
+      const safeUser = (myName || "ゲスト").replace(/[.#$\[\]\/]/g, "_");
+      const votes = poll.votes || {};
+      let html = '<div class="poll-title">📊 ' + escapeHTML(poll.question) + '</div>';
+      poll.options.forEach((opt, idx) => {
+        const count = Object.values(votes).filter(v => v === idx).length;
+        const isVoted = votes[safeUser] === idx;
+        html += '<button class="poll-opt ' + (isVoted ? 'voted' : '') + '" data-idx="' + idx + '" type="button"><span>' + escapeHTML(opt) + '</span><span>' + count + '票</span></button>';
+      });
+      container.innerHTML = html;
+      container.querySelectorAll(".poll-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.idx);
+          chatRef.child(key).child("poll/votes/" + safeUser).set(idx);
+        });
+      });
+    }
 
     async function initFirebaseChat() {
       try {
@@ -253,7 +305,17 @@
 
             const wrapper = document.createElement("div"); wrapper.id = "msg-" + key;
             wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
+            wrapper.dataset.search = (data.name || "") + " " + (data.type === "draw" ? "" : (data.text || "")) + " " + (data.poll ? data.poll.question : "");
+
             const nameDiv = !isMine ? '<div class="sender-name">' + escapeHTML(data.name || "名無し") + '</div>' : "";
+
+            if (data.type === "poll" && data.poll) {
+              wrapper.innerHTML = nameDiv + '<div class="poll-card"></div><div class="meta-row"><span class="time">' + (data.time || "") + '</span></div>';
+              renderPollBody(wrapper.querySelector(".poll-card"), key, data);
+              chatBox.appendChild(wrapper); chatBox.scrollTop = chatBox.scrollHeight;
+              return;
+            }
+
             const isStamp = data.type === "stamp", isDraw = data.type === "draw", isSystem = data.type === "system";
             const msgClass = "message " + (isMine ? "mine" : "other") + (isStamp ? " stamp" : "") + (isSystem ? " system-msg" : "");
             const quoteHtml = data.replyTo ? '<div class="reply-quote">↩️ ' + escapeHTML(data.replyTo.name) + ': ' + escapeHTML(data.replyTo.text) + '</div>' : "";
@@ -276,7 +338,17 @@
             chatBox.appendChild(wrapper); chatBox.scrollTop = chatBox.scrollHeight;
           }, err => showError("読み込み失敗: " + err.message));
 
-          chatRef.on("child_changed", s => { const el = document.getElementById("msg-" + s.key), d = s.val(); if (el && d) el.querySelector(".react-slot").innerHTML = d.reaction ? '<span class="reaction-badge">' + escapeHTML(d.reaction) + '</span>' : ""; });
+          chatRef.on("child_changed", s => {
+            const el = document.getElementById("msg-" + s.key), d = s.val();
+            if (!el || !d) return;
+            if (d.type === "poll" && d.poll) {
+              const card = el.querySelector(".poll-card");
+              if (card) renderPollBody(card, s.key, d);
+              return;
+            }
+            const slot = el.querySelector(".react-slot");
+            if (slot) slot.innerHTML = d.reaction ? '<span class="reaction-badge">' + escapeHTML(d.reaction) + '</span>' : "";
+          });
           chatRef.on("child_removed", s => { const el = document.getElementById("msg-" + s.key); if (el) el.remove(); });
           setTimeout(() => { isInitialLoad = false; }, 1000);
         };
@@ -303,17 +375,28 @@
       clearTimeout(typingTimer); typingTimer = setTimeout(() => typingRef.child(safe).remove(), 2500);
     });
 
-    function postData(content, type) {
+    function postData(content, type, extra) {
       if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
       if (typingRef && myName) typingRef.child(myName.replace(/[.#$\[\]\/]/g, "_")).remove();
       const now = new Date();
       const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-      const payload = { name: myName, text: content, type: type || "text", time: timeStr };
+      const payload = Object.assign({ name: myName, text: content, type: type || "text", time: timeStr }, extra || {});
       if (replyTarget && (!type || type === "text")) payload.replyTo = { name: replyTarget.name, text: replyTarget.text.slice(0, 30) };
       chatRef.push(payload).then(() => { if (!type || type === "text") { msgInput.value = ""; clearReply(); } errorBanner.style.display = "none"; }).catch(err => showError("送信失敗: " + err.message));
     }
 
+    function createPoll() {
+      const q = prompt("投票の質問を入力してください\n（例：今日のご飯は何にする？）");
+      if (!q || !q.trim()) return;
+      const rawOpts = prompt("選択肢を「、」または「,」で区切って入力してください\n（例：ラーメン、カレー、寿司）", "賛成、反対");
+      if (!rawOpts || !rawOpts.trim()) return;
+      const opts = rawOpts.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+      if (opts.length < 2) { alert("選択肢は2つ以上入力してください"); return; }
+      postData(q.trim(), "poll", { poll: { question: q.trim(), options: opts } });
+    }
+
     function handleCommand(cmd) {
+      if (cmd === "/poll") { createPoll(); return true; }
       if (cmd === "/omikuji") { const l = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"]; postData("⛩️ " + myName + "のおみくじ：【 " + l[Math.floor(Math.random() * l.length)] + " 】", "system"); return true; }
       if (cmd === "/dice") { postData("🎲 " + myName + "のサイコロ：【 " + (Math.floor(Math.random() * 6) + 1) + " 】", "system"); return true; }
       if (cmd === "/coin") { postData("🪙 " + myName + "のコイントス：【 " + (Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙") + " 】", "system"); return true; }
