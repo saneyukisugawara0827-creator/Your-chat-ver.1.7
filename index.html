@@ -17,12 +17,16 @@
     html, body { height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; transition: background-color 0.3s; }
     header { background-color: var(--header-bg); color: white; padding: 10px 8px; display: flex; justify-content: space-between; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); gap: 4px; }
     .header-left { display: flex; flex-direction: column; overflow: hidden; }
-    .title-row { display: flex; align-items: center; gap: 6px; }
-    header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
-    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+    .title-row { display: flex; align-items: center; gap: 5px; }
+    header h1 { font-size: 14px; white-space: nowrap; letter-spacing: 0.5px; }
+    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
     #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
-    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
-    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 8px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+    .header-btns { display: flex; gap: 3px; flex-shrink: 0; }
+    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 7px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+    #video-box { display: none; flex-direction: column; height: 48dvh; background: #111; border-bottom: 2px solid #3498db; flex-shrink: 0; }
+    .video-bar { background: #1e293b; color: #fff; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    #video-close-btn { background: #e74c3c; color: #fff; border: none; padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; }
+    #video-frame { flex: 1; width: 100%; border: none; }
     #pin-bar { background: rgba(255, 250, 205, 0.95); color: #333; font-size: 12px; padding: 6px 10px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.15); }
     #pin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: bold; }
     #pin-close { background: none; border: none; font-size: 14px; color: #666; padding-left: 8px; cursor: pointer; }
@@ -40,6 +44,8 @@
     .reply-quote { font-size: 11px; background: rgba(0,0,0,0.08); border-left: 3px solid rgba(0,0,0,0.3); padding: 4px 8px; margin-bottom: 5px; border-radius: 4px; opacity: 0.85; }
     body.theme-dark .reply-quote { background: rgba(255,255,255,0.12); border-left-color: rgba(255,255,255,0.5); }
     .system-msg { background: rgba(0,0,0,0.35); color: #fff; font-size: 13px; border-radius: 12px; padding: 8px 12px; }
+    .call-card { background: #ffffff; color: #0f172a; border: 2px solid #2ecc71; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .call-join-btn { display: inline-block; margin-top: 8px; background: #2ecc71; color: #fff; border: none; padding: 8px 18px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; }
     .message a { color: #0066cc; text-decoration: underline; }
     body.theme-dark .mine a { color: #cce6ff; }
     body.theme-dark .other a { color: #66b3ff; }
@@ -80,12 +86,23 @@
       <span id="room-label">部屋: 全体ルーム</span>
     </div>
     <div class="header-btns">
+      <button id="video-btn" class="top-btn" style="background:#2ecc71;" type="button">📹</button>
       <button id="theme-btn" class="top-btn" type="button">🎨</button>
       <button id="clear-btn" class="top-btn" type="button">🗑️</button>
       <button id="room-btn" class="top-btn" type="button">合言葉</button>
       <button id="name-btn" class="top-btn" type="button">名前</button>
     </div>
   </header>
+  <div id="video-box">
+    <div class="video-bar">
+      <span>📹 ビデオ通話中（複数人対応）</span>
+      <div>
+        <a id="video-ext-link" href="#" target="_blank" rel="noopener" style="color:#7dd3fc;margin-right:8px;text-decoration:underline;">別画面で開く</a>
+        <button id="video-close-btn" type="button">通話終了</button>
+      </div>
+    </div>
+    <iframe id="video-frame" allow="camera; microphone; fullscreen; display-capture; autoplay" src=""></iframe>
+  </div>
   <div id="pin-bar"><span id="pin-text"></span><button id="pin-close" type="button">✕</button></div>
   <div id="error-banner"></div>
   <div id="chat-box"></div>
@@ -189,6 +206,20 @@
     let myName = localStorage.getItem("chatUserName") || "";
     let currentRoom = localStorage.getItem("chatRoom") || "public";
 
+    function openVideoCall(roomKey) {
+      const host = "meet.jit" + ".si";
+      const safeName = encodeURIComponent(myName || "ゲスト");
+      const url = "https://" + host + "/yourchat-d7d75-" + encodeURIComponent(roomKey) + "#userInfo.displayName=%22" + safeName + "%22&config.prejoinPageEnabled=false";
+      document.getElementById("video-frame").src = url;
+      document.getElementById("video-ext-link").href = url;
+      document.getElementById("video-box").style.display = "flex";
+    }
+    function closeVideoCall() {
+      document.getElementById("video-frame").src = "";
+      document.getElementById("video-box").style.display = "none";
+    }
+    document.getElementById("video-close-btn").addEventListener("click", closeVideoCall);
+
     function saveRoomHistory(room) {
       let list = JSON.parse(localStorage.getItem("chatRoomList") || '["public"]');
       if (!list.includes(room)) { list.unshift(room); if (list.length > 8) list.pop(); localStorage.setItem("chatRoomList", JSON.stringify(list)); }
@@ -225,7 +256,7 @@
         window.joinRoom = function(roomName) {
           if (chatRef) chatRef.off(); if (pinRef) pinRef.off(); if (typingRef) typingRef.off();
           if (presenceRef) { presenceRef.off(); if (myPresenceKey) presenceRef.child(myPresenceKey).remove(); }
-          chatBox.innerHTML = ""; clearReply(); let isInitialLoad = true;
+          closeVideoCall(); chatBox.innerHTML = ""; clearReply(); let isInitialLoad = true;
 
           currentRoom = roomName.replace(/[.#$\[\]\/]/g, "_");
           localStorage.setItem("chatRoom", currentRoom); saveRoomHistory(currentRoom);
@@ -254,7 +285,15 @@
             const wrapper = document.createElement("div"); wrapper.id = "msg-" + key;
             wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
             const nameDiv = !isMine ? '<div class="sender-name">' + escapeHTML(data.name || "名無し") + '</div>' : "";
-            const isStamp = data.type === "stamp", isDraw = data.type === "draw", isSystem = data.type === "system";
+            const isStamp = data.type === "stamp", isDraw = data.type === "draw", isSystem = data.type === "system", isCall = data.type === "call";
+
+            if (isCall) {
+              wrapper.innerHTML = nameDiv + '<div class="call-card"><div style="font-weight:bold;font-size:13px;">📹 ' + escapeHTML(data.name || "誰か") + 'がビデオ通話を開始しました</div><button class="call-join-btn" type="button">通話に参加する</button></div><div class="meta-row"><span class="time">' + (data.time || "") + '</span></div>';
+              wrapper.querySelector(".call-join-btn").addEventListener("click", () => openVideoCall(data.text || currentRoom));
+              chatBox.appendChild(wrapper); chatBox.scrollTop = chatBox.scrollHeight;
+              return;
+            }
+
             const msgClass = "message " + (isMine ? "mine" : "other") + (isStamp ? " stamp" : "") + (isSystem ? " system-msg" : "");
             const quoteHtml = data.replyTo ? '<div class="reply-quote">↩️ ' + escapeHTML(data.replyTo.name) + ': ' + escapeHTML(data.replyTo.text) + '</div>' : "";
             const bodyHtml = isDraw ? '<img class="draw-img" src="' + data.text + '" alt="画像">' : ((isStamp || isSystem) ? escapeHTML(data.text || "") : linkify(escapeHTML(data.text || "")));
@@ -285,7 +324,7 @@
     }
     initFirebaseChat();
   </script>
-  <script>
+    <script>
     const msgInput = document.getElementById("msg-input");
     const stampPanel = document.getElementById("stamp-panel"), drawPanel = document.getElementById("draw-panel");
     const gamePanel = document.getElementById("game-panel"), roomPanel = document.getElementById("room-panel");
@@ -312,6 +351,11 @@
       if (replyTarget && (!type || type === "text")) payload.replyTo = { name: replyTarget.name, text: replyTarget.text.slice(0, 30) };
       chatRef.push(payload).then(() => { if (!type || type === "text") { msgInput.value = ""; clearReply(); } errorBanner.style.display = "none"; }).catch(err => showError("送信失敗: " + err.message));
     }
+
+    document.getElementById("video-btn").addEventListener("click", () => {
+      openVideoCall(currentRoom);
+      postData(currentRoom, "call");
+    });
 
     function handleCommand(cmd) {
       if (cmd === "/omikuji") { const l = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"]; postData("⛩️ " + myName + "のおみくじ：【 " + l[Math.floor(Math.random() * l.length)] + " 】", "system"); return true; }
@@ -389,3 +433,4 @@
   </script>
 </body>
 </html>
+
