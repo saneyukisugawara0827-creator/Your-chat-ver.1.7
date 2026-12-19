@@ -287,7 +287,8 @@
         });
       });
     }
-  </script>  <script>
+  </script>
+  <script>
     async function initFirebaseChat() {
       try {
         const base = "https://www.gstatic" + ".com/firebasejs/10.12.2/";
@@ -406,6 +407,13 @@
     const gamePanel = document.getElementById("game-panel"), roomPanel = document.getElementById("room-panel");
     const quickPanel = document.getElementById("quick-panel");
 
+    const NG_WORDS = ["死ね", "しね", "シネ", "殺す", "ころす", "コロス", "消えろ", "きえろ", "キエロ", "バカ", "ばか", "アホ", "あほ", "クズ", "くず", "ゴミ", "ごみ", "ブス", "ぶす", "デブ", "でぶ", "キモい", "きもい", "キモイ", "うざい", "ウザイ", "鬱陶しい", "無能", "カス", "かす", "ザコ", "ざこ", "雑魚", "ガイジ", "がいじ", "障害者", "池沼", "ちしょう"];
+
+    function containsNGWord(text) {
+      const normalized = String(text || "").replace(/[\s\u3000・。、,.\-_!?！？]/g, "").toLowerCase();
+      return NG_WORDS.some(w => normalized.includes(w.toLowerCase()));
+    }
+
     function closeAllPanels() {
       stampPanel.style.display = "none"; drawPanel.style.display = "none";
       gamePanel.style.display = "none"; roomPanel.style.display = "none";
@@ -422,6 +430,10 @@
 
     function postData(content, type, extra) {
       if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
+      if ((!type || type === "text" || type === "secret" || type === "poll") && containsNGWord(content)) {
+        alert("⚠️ 不適切・誹謗中傷にあたる言葉が含まれているため送信をブロックしました。");
+        return;
+      }
       if (typingRef && myName) typingRef.child(myName.replace(/[.#$\[\]\/]/g, "_")).remove();
       const now = new Date();
       const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
@@ -433,8 +445,10 @@
     function createPoll() {
       const q = prompt("投票の質問を入力してください\n（例：今日のご飯は何にする？）");
       if (!q || !q.trim()) return;
+      if (containsNGWord(q)) { alert("⚠️ 質問文に不適切な言葉が含まれています。"); return; }
       const rawOpts = prompt("選択肢を「、」または「,」で区切って入力してください\n（例：ラーメン、カレー、寿司）", "賛成、反対");
       if (!rawOpts || !rawOpts.trim()) return;
+      if (containsNGWord(rawOpts)) { alert("⚠️ 選択肢に不適切な言葉が含まれています。"); return; }
       const opts = rawOpts.split(/[,、]/).map(s => s.trim()).filter(Boolean);
       if (opts.length < 2) { alert("選択肢は2つ以上入力してください"); return; }
       postData(q.trim(), "poll", { poll: { question: q.trim(), options: opts } });
@@ -455,6 +469,7 @@
       if (cmd === "/amida") {
         const mems = prompt("参加メンバーや選択肢を「、」で区切って入力（抽選します）", "Aさん、Bさん、Cさん");
         if (mems && mems.trim()) {
+          if (containsNGWord(mems)) { alert("⚠️ 不適切な言葉が含まれています。"); return true; }
           const arr = mems.split(/[,、]/).map(s => s.trim()).filter(Boolean);
           postData("🪜 あみだくじ結果（" + myName + "）：\n当たりは【 " + arr[Math.floor(Math.random() * arr.length)] + " 】です！🎉", "system");
         }
@@ -491,7 +506,10 @@
 
     document.getElementById("name-btn").addEventListener("click", () => {
       const n = prompt("新しい名前を入力してください", myName);
-      if (n && n.trim()) { myName = n.trim(); localStorage.setItem("chatUserName", myName); document.getElementById("name-btn").textContent = myName; }
+      if (n && n.trim()) {
+        if (containsNGWord(n)) { alert("⚠️ 名前に不適切な言葉は使えません。"); return; }
+        myName = n.trim(); localStorage.setItem("chatUserName", myName); document.getElementById("name-btn").textContent = myName;
+      }
     });
 
     const roomNumInput = document.getElementById("room-num-input");
@@ -503,9 +521,7 @@
           const b = document.createElement("button"); b.type = "button"; b.className = "room-chip"; b.textContent = r;
           b.addEventListener("click", () => { if (window.joinRoom) window.joinRoom(r); closeAllPanels(); }); listEl.appendChild(b);
         });
-        roomNumInput.value = "";
-        roomPanel.style.display = "flex";
-        roomNumInput.focus();
+        roomNumInput.value = ""; roomPanel.style.display = "flex"; roomNumInput.focus();
       }
     });
     function enterNumberRoom() {
@@ -531,43 +547,20 @@
     document.querySelectorAll(".game-item").forEach(i => i.addEventListener("click", () => { handleCommand(i.dataset.cmd); closeAllPanels(); }));
   </script>
   <script>
-    const canvas = document.getElementById("draw-canvas");
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 3;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#000";
-
+    const canvas = document.getElementById("draw-canvas"), ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000";
     let drawing = false;
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
-      const cx = e.touches ? e.touches[0].clientX : e.clientX;
-      const cy = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: cx - r.left, y: cy - r.top };
-    }
+    function getPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top }; }
     function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
     function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
     function endDraw() { drawing = false; }
 
-    canvas.addEventListener("mousedown", startDraw);
-    canvas.addEventListener("mousemove", moveDraw);
-    canvas.addEventListener("mouseup", endDraw);
-    canvas.addEventListener("touchstart", startDraw, { passive: false });
-    canvas.addEventListener("touchmove", moveDraw, { passive: false });
-    canvas.addEventListener("touchend", endDraw);
-
+    canvas.addEventListener("mousedown", startDraw); canvas.addEventListener("mousemove", moveDraw); canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false }); canvas.addEventListener("touchmove", moveDraw, { passive: false }); canvas.addEventListener("touchend", endDraw);
     document.querySelectorAll(".color-dot").forEach(d => d.addEventListener("click", () => { ctx.strokeStyle = d.dataset.color; }));
     document.querySelectorAll(".size-btn").forEach(b => b.addEventListener("click", () => { ctx.lineWidth = Number(b.dataset.size); }));
-    document.getElementById("draw-clear").addEventListener("click", () => {
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    });
-    document.getElementById("draw-send").addEventListener("click", () => {
-      postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      closeAllPanels();
-    });
+    document.getElementById("draw-clear").addEventListener("click", () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); });
+    document.getElementById("draw-send").addEventListener("click", () => { postData(canvas.toDataURL("image/jpeg", 0.6), "draw"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); closeAllPanels(); });
   </script>
 </body>
 </html>
-
