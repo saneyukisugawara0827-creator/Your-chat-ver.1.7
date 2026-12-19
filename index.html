@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>リアルタイムチャット</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background-color: #7494c0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background-color: #2c3e50;
+      color: white;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    header h1 { font-size: 16px; }
+    #name-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-wrapper { display: flex; flex-direction: column; max-width: 75%; }
+    .mine-wrapper { align-self: flex-end; align-items: flex-end; }
+    .other-wrapper { align-self: flex-start; align-items: flex-start; }
+    .sender-name { font-size: 11px; color: #fff; margin-bottom: 3px; padding: 0 4px; }
+    .message {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .mine { background-color: #8de055; color: #000; border-bottom-right-radius: 4px; }
+    .other { background-color: #ffffff; color: #000; border-bottom-left-radius: 4px; }
+    .time { font-size: 10px; color: rgba(255,255,255,0.8); margin-top: 2px; padding: 0 4px; }
+    #input-area {
+      background-color: #f8f9fa;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid #ddd;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    #msg-input {
+      flex: 1;
+      padding: 10px 15px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      font-size: 16px;
+      outline: none;
+    }
+    #send-btn {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 0 18px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>みんなのチャット</h1>
+    <button id="name-btn" onclick="changeName()">名前変更</button>
+  </header>
+
+  <div id="chat-box"></div>
+
+  <div id="input-area">
+    <input type="text" id="msg-input" placeholder="メッセージを入力..." autocomplete="off">
+    <button id="send-btn">送信</button>
+  </div>
+
+  <!-- Firebase SDKの読み込み -->
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, push, onChildAdded } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
+      authDomain: "your-chat-d7d75.firebaseapp.com",
+      databaseURL: "https://your-chat-d7d75-default-rtdb.firebaseio.com",
+      projectId: "your-chat-d7d75",
+      storageBucket: "your-chat-d7d75.firebasestorage.app",
+      messagingSenderId: "980282020352",
+      appId: "1:980282020352:web:437bf0211ce263bea4bee5",
+      measurementId: "G-4E2HSEWTQV"
+    };
+
+    // Firebaseの初期化
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const chatRef = ref(db, "messages");
+
+    const chatBox = document.getElementById("chat-box");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    // ユーザー名の設定
+    let myName = localStorage.getItem("chatUserName");
+    if (!myName) {
+      myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
+      localStorage.setItem("chatUserName", myName);
+    }
+    document.getElementById("name-btn").textContent = `名前: ${myName}`;
+
+    window.changeName = function() {
+      const newName = prompt("新しい名前を入力してください", myName);
+      if (newName && newName.trim() !== "") {
+        myName = newName.trim();
+        localStorage.setItem("chatUserName", myName);
+        document.getElementById("name-btn").textContent = `名前: ${myName}`;
+      }
+    };
+
+    // メッセージ送信処理
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+
+      push(chatRef, {
+        name: myName,
+        text: text,
+        time: timeStr
+      });
+
+      msgInput.value = "";
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    msgInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    // リアルタイム受信
+    onChildAdded(chatRef, (snapshot) => {
+      const data = snapshot.val();
+      const isMine = data.name === myName;
+
+      const wrapper = document.createElement("div");
+      wrapper.className = `msg-wrapper ${isMine ? "mine-wrapper" : "other-wrapper"}`;
+
+      wrapper.innerHTML = `
+        ${!isMine ? `<div class="sender-name">${escapeHTML(data.name)}</div>` : ""}
+        <div class="message ${isMine ? "mine" : "other"}">${escapeHTML(data.text)}</div>
+        <div class="time">${data.time || ""}</div>
+      `;
+
+      chatBox.appendChild(wrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+  </script>
+</body>
+</html>
