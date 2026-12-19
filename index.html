@@ -107,6 +107,15 @@
     <button id="send-btn" type="button">送信</button>
   </div>
   <script>
+    const errorBanner = document.getElementById("error-banner");
+    function showError(msg) {
+      errorBanner.style.display = "block";
+      errorBanner.textContent = "エラー: " + msg;
+    }
+    window.addEventListener("error", function(e) {
+      showError((e.message || "不明なエラー") + (e.lineno ? " (" + e.lineno + "行目)" : ""));
+    });
+
     (function createAppIcon() {
       const c = document.createElement("canvas");
       c.width = 180; c.height = 180;
@@ -130,10 +139,6 @@
       if (now - lastTouchEnd <= 300) e.preventDefault();
       lastTouchEnd = now;
     }, { passive: false });
-
-    const errorBanner = document.getElementById("error-banner");
-    function showError(msg) { errorBanner.style.display = "block"; errorBanner.textContent = "エラー: " + msg; }
-    window.onerror = function(message) { showError(message); };
 
     function playPopSound() {
       try {
@@ -184,7 +189,7 @@
       if (navigator.vibrate) navigator.vibrate(200);
       if (document.hidden) {
         unreadCount++;
-        document.title = `(${unreadCount}) your chat`;
+        document.title = "(" + unreadCount + ") your chat";
         if ("Notification" in window && Notification.permission === "granted") {
           new Notification("your chat - " + sender, { body: bodyText });
         }
@@ -200,25 +205,45 @@
       if (themes[themeIdx]) document.body.classList.add(themes[themeIdx]);
       localStorage.setItem("chatThemeIdx", themeIdx);
     });
-
-    const host = "www.gstatic" + ".com";
-    const ver = "10.12.2";
-    const base = "https://" + host + "/firebasejs/" + ver + "/";
+  </script>
+  <script>
     function loadScript(src) {
       return new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = src; s.onload = resolve;
+        s.src = src;
+        s.crossOrigin = "anonymous";
+        s.onload = resolve;
         s.onerror = () => reject(new Error("通信エラー: " + src));
         document.head.appendChild(s);
       });
     }
-    async function startChat() {
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function linkify(escapedText) {
+      const p1 = "htt";
+      const p2 = "ps?:\\/\\/[^\\s<]+";
+      const urlRegex = new RegExp("(" + p1 + p2 + ")", "g");
+      return escapedText.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    }
+
+    let chatRef = null;
+    let myName = localStorage.getItem("chatUserName") || "";
+    let currentRoom = localStorage.getItem("chatRoom") || "public";
+
+    async function initFirebaseChat() {
       try {
+        const host = "www.gstatic" + ".com";
+        const base = "https://" + host + "/firebasejs/10.12.2/";
         await loadScript(base + "firebase-app-compat.js");
         await loadScript(base + "firebase-database-compat.js");
 
         const pid = "your-chat-d7d75";
-        const firebaseConfig = {
+        firebase.initializeApp({
           apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
           authDomain: pid + ".firebaseapp" + ".com",
           databaseURL: "https://" + pid + "-default-rtdb.firebaseio" + ".com",
@@ -226,43 +251,23 @@
           storageBucket: pid + ".firebasestorage" + ".app",
           messagingSenderId: "980282020352",
           appId: "1:980282020352:web:437bf0211ce263bea4bee5"
-        };
+        });
 
-        firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
-
         const chatBox = document.getElementById("chat-box");
-        const msgInput = document.getElementById("msg-input");
-        const sendBtn = document.getElementById("send-btn");
-        const nameBtn = document.getElementById("name-btn");
-        const roomBtn = document.getElementById("room-btn");
-        const clearBtn = document.getElementById("clear-btn");
         const roomLabel = document.getElementById("room-label");
-        const stampPanel = document.getElementById("stamp-panel");
-        const drawPanel = document.getElementById("draw-panel");
-        const gamePanel = document.getElementById("game-panel");
+        const nameBtn = document.getElementById("name-btn");
 
-        let myName = localStorage.getItem("chatUserName");
         if (!myName) {
           myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
           localStorage.setItem("chatUserName", myName);
         }
         nameBtn.textContent = myName;
 
-        let currentRoom = localStorage.getItem("chatRoom") || "public";
-        let chatRef = null;
-        let isInitialLoad = true;
-
-        function closeAllPanels() {
-          stampPanel.style.display = "none";
-          drawPanel.style.display = "none";
-          gamePanel.style.display = "none";
-        }
-
-        function joinRoom(roomName) {
+        window.joinRoom = function(roomName) {
           if (chatRef) chatRef.off();
           chatBox.innerHTML = "";
-          isInitialLoad = true;
+          let isInitialLoad = true;
 
           const safeRoom = roomName.replace(/[.#$\[\]\/]/g, "_");
           currentRoom = safeRoom;
@@ -286,31 +291,26 @@
             wrapper.id = "msg-" + key;
             wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
 
-            const nameDiv = !isMine ? `<div class="sender-name">${escapeHTML(data.name || "名無し")}</div>` : "";
+            const nameDiv = !isMine ? '<div class="sender-name">' + escapeHTML(data.name || "名無し") + '</div>' : "";
             const isStamp = data.type === "stamp";
             const isDraw = data.type === "draw";
             const isSystem = data.type === "system";
-            const msgClass = `message ${isMine ? "mine" : "other"} ${isStamp ? "stamp" : ""} ${isSystem ? "system-msg" : ""}`;
+            const msgClass = "message " + (isMine ? "mine" : "other") + (isStamp ? " stamp" : "") + (isSystem ? " system-msg" : "");
 
             let bodyHtml = "";
             if (isDraw) {
-              bodyHtml = `<img class="draw-img" src="${data.text}" alt="お絵かき">`;
+              bodyHtml = '<img class="draw-img" src="' + data.text + '" alt="お絵かき">';
             } else if (isStamp || isSystem) {
               bodyHtml = escapeHTML(data.text || "");
             } else {
               bodyHtml = linkify(escapeHTML(data.text || ""));
             }
 
-            const reactHtml = data.reaction ? `<span class="reaction-badge">${escapeHTML(data.reaction)}</span>` : "";
+            const reactHtml = data.reaction ? '<span class="reaction-badge">' + escapeHTML(data.reaction) + '</span>' : "";
 
-            wrapper.innerHTML = `
-              ${nameDiv}
-              <div class="${msgClass}">${bodyHtml}</div>
-              <div class="meta-row">
-                <span class="time">${data.time || ""}</span>
-                <span class="react-slot">${reactHtml}</span>
-              </div>
-            `;
+            wrapper.innerHTML = nameDiv +
+              '<div class="' + msgClass + '">' + bodyHtml + '</div>' +
+              '<div class="meta-row"><span class="time">' + (data.time || "") + '</span><span class="react-slot">' + reactHtml + '</span></div>';
 
             wrapper.querySelector(".message").addEventListener("click", (e) => {
               if (e.target.tagName === "A") return;
@@ -318,24 +318,20 @@
                 if (confirm("このメッセージを取り消しますか？")) chatRef.child(key).remove();
               } else {
                 const marks = ["", "👍", "❤️", "😂", "🎉"];
-                const currentIdx = marks.indexOf(data.reaction || "");
-                const nextMark = marks[(currentIdx + 1) % marks.length];
+                const nextMark = marks[(marks.indexOf(data.reaction || "") + 1) % marks.length];
                 chatRef.child(key).update({ reaction: nextMark });
               }
             });
 
             chatBox.appendChild(wrapper);
             chatBox.scrollTop = chatBox.scrollHeight;
-          }, (err) => {
-            showError("読み込み失敗 (" + err.message + ")");
-          });
+          }, (err) => showError("読み込み失敗: " + err.message));
 
           chatRef.on("child_changed", (snapshot) => {
             const data = snapshot.val();
             const el = document.getElementById("msg-" + snapshot.key);
             if (el && data) {
-              const slot = el.querySelector(".react-slot");
-              slot.innerHTML = data.reaction ? `<span class="reaction-badge">${escapeHTML(data.reaction)}</span>` : "";
+              el.querySelector(".react-slot").innerHTML = data.reaction ? '<span class="reaction-badge">' + escapeHTML(data.reaction) + '</span>' : "";
             }
           });
 
@@ -345,141 +341,143 @@
           });
 
           setTimeout(() => { isInitialLoad = false; }, 1000);
-        }
-        nameBtn.addEventListener("click", () => {
-          const newName = prompt("新しい名前を入力してください", myName);
-          if (newName && newName.trim() !== "") {
-            myName = newName.trim();
-            localStorage.setItem("chatUserName", myName);
-            nameBtn.textContent = myName;
-          }
-        });
+        };
 
-        roomBtn.addEventListener("click", () => {
-          const inputRoom = prompt("合言葉（部屋名）を入力してください\n※全体ルームに戻る場合は「public」と入力", currentRoom);
-          if (inputRoom && inputRoom.trim() !== "") joinRoom(inputRoom.trim());
-        });
+        window.joinRoom(currentRoom);
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+    initFirebaseChat();
+  </script>
+  <script>
+    const msgInput = document.getElementById("msg-input");
+    const stampPanel = document.getElementById("stamp-panel");
+    const drawPanel = document.getElementById("draw-panel");
+    const gamePanel = document.getElementById("game-panel");
 
-        clearBtn.addEventListener("click", () => {
-          if (confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove();
-        });
-
-        function postData(content, type = "text") {
-          const now = new Date();
-          const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-          chatRef.push({ name: myName, text: content, type: type, time: timeStr })
-            .then(() => { if (type === "text") msgInput.value = ""; errorBanner.style.display = "none"; })
-            .catch((err) => showError("送信失敗 (" + err.message + ")"));
-        }
-
-        function handleCommand(cmd) {
-          if (cmd === "/omikuji") {
-            const list = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"];
-            postData(`⛩️ ${myName}のおみくじ結果：【 ${list[Math.floor(Math.random() * list.length)]} 】`, "system");
-            return true;
-          }
-          if (cmd === "/dice") {
-            postData(`🎲 ${myName}がサイコロを振った：【 ${Math.floor(Math.random() * 6) + 1} 】`, "system");
-            return true;
-          }
-          if (cmd === "/coin") {
-            postData(`🪙 ${myName}のコイントス：【 ${Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙"} 】`, "system");
-            return true;
-          }
-          return false;
-        }
-
-        function sendMessage() {
-          const text = msgInput.value.trim();
-          if (!text) return;
-          if (handleCommand(text)) { msgInput.value = ""; return; }
-          postData(text, "text");
-        }
-
-        sendBtn.addEventListener("click", sendMessage);
-        msgInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMessage(); }
-        });
-
-        document.getElementById("stamp-toggle-btn").addEventListener("click", () => {
-          const isOpen = stampPanel.style.display === "grid";
-          closeAllPanels();
-          if (!isOpen) stampPanel.style.display = "grid";
-        });
-        document.getElementById("game-toggle-btn").addEventListener("click", () => {
-          const isOpen = gamePanel.style.display === "grid";
-          closeAllPanels();
-          if (!isOpen) gamePanel.style.display = "grid";
-        });
-        document.getElementById("draw-toggle-btn").addEventListener("click", () => {
-          const isOpen = drawPanel.style.display === "flex";
-          closeAllPanels();
-          if (!isOpen) drawPanel.style.display = "flex";
-        });
-
-        document.querySelectorAll(".stamp-item").forEach(item => {
-          item.addEventListener("click", () => { postData(item.textContent, "stamp"); closeAllPanels(); });
-        });
-        document.querySelectorAll(".game-item").forEach(item => {
-          item.addEventListener("click", () => { handleCommand(item.dataset.cmd); closeAllPanels(); });
-        });
-
-        const canvas = document.getElementById("draw-canvas");
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000000";
-
-        let drawing = false;
-        function getPos(e) {
-          const rect = canvas.getBoundingClientRect();
-          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-          return { x: clientX - rect.left, y: clientY - rect.top };
-        }
-        function startDraw(e) { drawing = true; const pos = getPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); }
-        function moveDraw(e) { if (!drawing) return; e.preventDefault(); const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
-        function endDraw() { drawing = false; }
-
-        canvas.addEventListener("mousedown", startDraw);
-        canvas.addEventListener("mousemove", moveDraw);
-        canvas.addEventListener("mouseup", endDraw);
-        canvas.addEventListener("touchstart", startDraw, { passive: false });
-        canvas.addEventListener("touchmove", moveDraw, { passive: false });
-        canvas.addEventListener("touchend", endDraw);
-
-        document.querySelectorAll(".color-dot").forEach(dot => {
-          dot.addEventListener("click", () => { ctx.strokeStyle = dot.dataset.color; });
-        });
-        document.querySelectorAll(".size-btn").forEach(btn => {
-          btn.addEventListener("click", () => { ctx.lineWidth = Number(btn.dataset.size); });
-        });
-        document.getElementById("draw-clear").addEventListener("click", () => {
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        });
-        document.getElementById("draw-send").addEventListener("click", () => {
-          postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-          closeAllPanels();
-        });
-
-        joinRoom(currentRoom);
-      } catch (e) { showError(e.message); }
+    function closeAllPanels() {
+      stampPanel.style.display = "none";
+      drawPanel.style.display = "none";
+      gamePanel.style.display = "none";
     }
 
-    function escapeHTML(str) {
-      const div = document.createElement("div");
-      div.textContent = str;
-      return div.innerHTML;
+    function postData(content, type) {
+      if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
+      const now = new Date();
+      const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+      chatRef.push({ name: myName, text: content, type: type || "text", time: timeStr })
+        .then(() => { if (!type || type === "text") msgInput.value = ""; errorBanner.style.display = "none"; })
+        .catch((err) => showError("送信失敗: " + err.message));
     }
 
-    function linkify(escapedText) {
-      const p1 = "htt";
-      const p2 = "ps?:\\/\\/[^\\s<]+";
-      const urlRegex = new RegExp("(" + p1 + p2 + ")", "g");
-      return escapedText.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    function handleCommand(cmd) {
+      if (cmd === "/omikuji") {
+        const list = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"];
+        postData("⛩️ " + myName + "のおみくじ結果：【 " + list[Math.floor(Math.random() * list.length)] + " 】", "system");
+        return true;
+      }
+      if (cmd === "/dice") {
+        postData("🎲 " + myName + "がサイコロを振った：【 " + (Math.floor(Math.random() * 6) + 1) + " 】", "system");
+        return true;
+      }
+      if (cmd === "/coin") {
+        postData("🪙 " + myName + "のコイントス：【 " + (Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙") + " 】", "system");
+        return true;
+      }
+      return false;
     }
 
-    startChat();
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      if (handleCommand(text)) { msgInput.value = ""; return; }
+      postData(text, "text");
+    }
+
+    document.getElementById("send-btn").addEventListener("click", sendMessage);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMessage(); }
+    });
+
+    document.getElementById("name-btn").addEventListener("click", () => {
+      const newName = prompt("新しい名前を入力してください", myName);
+      if (newName && newName.trim() !== "") {
+        myName = newName.trim();
+        localStorage.setItem("chatUserName", myName);
+        document.getElementById("name-btn").textContent = myName;
+      }
+    });
+
+    document.getElementById("room-btn").addEventListener("click", () => {
+      const inputRoom = prompt("合言葉（部屋名）を入力してください\n※全体ルームに戻る場合は「public」と入力", currentRoom);
+      if (inputRoom && inputRoom.trim() !== "" && window.joinRoom) window.joinRoom(inputRoom.trim());
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      if (chatRef && confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove();
+    });
+
+    document.getElementById("stamp-toggle-btn").addEventListener("click", () => {
+      const isOpen = stampPanel.style.display === "grid";
+      closeAllPanels();
+      if (!isOpen) stampPanel.style.display = "grid";
+    });
+    document.getElementById("game-toggle-btn").addEventListener("click", () => {
+      const isOpen = gamePanel.style.display === "grid";
+      closeAllPanels();
+      if (!isOpen) gamePanel.style.display = "grid";
+    });
+    document.getElementById("draw-toggle-btn").addEventListener("click", () => {
+      const isOpen = drawPanel.style.display === "flex";
+      closeAllPanels();
+      if (!isOpen) drawPanel.style.display = "flex";
+    });
+
+    document.querySelectorAll(".stamp-item").forEach(item => {
+      item.addEventListener("click", () => { postData(item.textContent, "stamp"); closeAllPanels(); });
+    });
+    document.querySelectorAll(".game-item").forEach(item => {
+      item.addEventListener("click", () => { handleCommand(item.dataset.cmd); closeAllPanels(); });
+    });
+
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000000";
+
+    let drawing = false;
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+    function startDraw(e) { drawing = true; const pos = getPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); }
+    function moveDraw(e) { if (!drawing) return; e.preventDefault(); const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
+    function endDraw() { drawing = false; }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    canvas.addEventListener("touchend", endDraw);
+
+    document.querySelectorAll(".color-dot").forEach(dot => {
+      dot.addEventListener("click", () => { ctx.strokeStyle = dot.dataset.color; });
+    });
+    document.querySelectorAll(".size-btn").forEach(btn => {
+      btn.addEventListener("click", () => { ctx.lineWidth = Number(btn.dataset.size); });
+    });
+    document.getElementById("draw-clear").addEventListener("click", () => {
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+    document.getElementById("draw-send").addEventListener("click", () => {
+      postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      closeAllPanels();
+    });
   </script>
 </body>
 </html>
