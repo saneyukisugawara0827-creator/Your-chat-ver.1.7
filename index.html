@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="your chat">
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+  <link id="fav-icon" rel="icon" href="">
   <title>your chat</title>
   <style>
     :root {
@@ -42,7 +47,7 @@
     header {
       background-color: var(--header-bg);
       color: white;
-      padding: 10px 10px;
+      padding: 10px 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -50,18 +55,19 @@
       gap: 4px;
     }
     .header-left { display: flex; flex-direction: column; overflow: hidden; }
-    header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
+    header h1 { font-size: 14px; white-space: nowrap; letter-spacing: 0.5px; }
     #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
-    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .header-btns { display: flex; gap: 3px; flex-shrink: 0; }
     .top-btn {
       background: rgba(255,255,255,0.2);
       color: white;
       border: none;
-      padding: 6px 8px;
-      border-radius: 12px;
+      padding: 5px 7px;
+      border-radius: 10px;
       font-size: 11px;
       cursor: pointer;
     }
+    .top-btn.active { background: #2ecc71; color: #fff; }
     #error-banner {
       background-color: #e74c3c;
       color: white;
@@ -153,6 +159,7 @@
       <span id="room-label">部屋: 全体ルーム</span>
     </div>
     <div class="header-btns">
+      <button id="notif-btn" class="top-btn" type="button">🔕</button>
       <button id="theme-btn" class="top-btn" type="button">🎨</button>
       <button id="clear-btn" class="top-btn" type="button">🗑️</button>
       <button id="room-btn" class="top-btn" type="button">合言葉</button>
@@ -199,6 +206,39 @@
   </div>
 
   <script>
+    // 専用アプリアイコンの自動生成
+    (function createAppIcon() {
+      const c = document.createElement("canvas");
+      c.width = 180;
+      c.height = 180;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, "#3498db");
+      grad.addColorStop(1, "#2ecc71");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 180, 180);
+      // 白い吹き出し
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.arc(90, 82, 52, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.moveTo(55, 115);
+      g.lineTo(42, 142);
+      g.lineTo(78, 126);
+      g.fill();
+      // 吹き出しの中の3つの点
+      g.fillStyle = "#3498db";
+      [68, 90, 112].forEach(x => {
+        g.beginPath();
+        g.arc(x, 82, 7, 0, Math.PI * 2);
+        g.fill();
+      });
+      const iconUrl = c.toDataURL("image/png");
+      document.getElementById("apple-icon").href = iconUrl;
+      document.getElementById("fav-icon").href = iconUrl;
+    })();
+
     document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
     let lastTouchEnd = 0;
     document.addEventListener("touchend", (e) => {
@@ -213,6 +253,60 @@
       errorBanner.textContent = "エラー: " + msg;
     }
     window.onerror = function(message) { showError(message); };
+
+    // 通知機能の設定
+    const notifBtn = document.getElementById("notif-btn");
+    let notifEnabled = localStorage.getItem("chatNotif") === "on";
+    let unreadCount = 0;
+
+    function updateNotifUI() {
+      if (notifEnabled) {
+        notifBtn.textContent = "🔔";
+        notifBtn.classList.add("active");
+      } else {
+        notifBtn.textContent = "🔕";
+        notifBtn.classList.remove("active");
+      }
+    }
+    updateNotifUI();
+
+    notifBtn.addEventListener("click", async () => {
+      if (!notifEnabled) {
+        if ("Notification" in window) {
+          const perm = await Notification.requestPermission();
+          if (perm !== "granted") {
+            alert("通知が許可されませんでした。\niPhoneの場合は「ホーム画面に追加」したアプリから開き直して再度お試しください。");
+          }
+        }
+        notifEnabled = true;
+        localStorage.setItem("chatNotif", "on");
+        playPopSound();
+      } else {
+        notifEnabled = false;
+        localStorage.setItem("chatNotif", "off");
+      }
+      updateNotifUI();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        unreadCount = 0;
+        document.title = "your chat";
+      }
+    });
+
+    function triggerNotification(sender, bodyText) {
+      if (!notifEnabled) return;
+      playPopSound();
+      if (navigator.vibrate) navigator.vibrate(200);
+      if (document.hidden) {
+        unreadCount++;
+        document.title = `(${unreadCount}) your chat`;
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("your chat - " + sender, { body: bodyText });
+        }
+      }
+    }
 
     const themes = ["", "theme-dark", "theme-pink"];
     let themeIdx = Number(localStorage.getItem("chatThemeIdx") || 0);
@@ -320,7 +414,10 @@
             if (!data) return;
             const isMine = data.name === myName;
 
-            if (!isInitialLoad && !isMine) playPopSound();
+            if (!isInitialLoad && !isMine) {
+              const preview = data.type === "draw" ? "お絵かきを送信しました" : (data.text || "");
+              triggerNotification(data.name || "名無し", preview);
+            }
 
             const wrapper = document.createElement("div");
             wrapper.id = "msg-" + key;
