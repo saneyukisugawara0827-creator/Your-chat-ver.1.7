@@ -27,10 +27,18 @@
       background: rgba(255,255,255,0.2);
       color: white;
       border: none;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 12px;
       font-size: 12px;
       cursor: pointer;
+    }
+    #error-banner {
+      background-color: #e74c3c;
+      color: white;
+      font-size: 12px;
+      padding: 8px 12px;
+      display: none;
+      word-break: break-all;
     }
     #chat-box {
       flex: 1;
@@ -80,10 +88,10 @@
       font-size: 15px;
       cursor: pointer;
     }
+    #send-btn:active {
+      background-color: #2980b9;
+    }
   </style>
-  <!-- Firebase SDKを通常のscriptタグで確実に読み込む -->
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
 </head>
 <body>
 
@@ -92,6 +100,7 @@
     <button id="name-btn" type="button">名前変更</button>
   </header>
 
+  <div id="error-banner"></div>
   <div id="chat-box"></div>
 
   <div id="input-area">
@@ -100,97 +109,132 @@
   </div>
 
   <script>
-    const projectId = "your-chat-d7d75";
-    const firebaseConfig = {
-      apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
-      authDomain: projectId + ".firebaseapp.com",
-      databaseURL: "https://" + projectId + "https://firebaseio.com",
-      projectId: projectId,
-      storageBucket: projectId + ".firebasestorage.app",
-      messagingSenderId: "980282020352",
-      appId: "1:980282020352:web:437bf0211ce263bea4bee5"
+    const errorBanner = document.getElementById("error-banner");
+    function showError(msg) {
+      errorBanner.style.display = "block";
+      errorBanner.textContent = "エラー: " + msg;
+    }
+
+    window.onerror = function(message) {
+      showError(message);
     };
 
-    // Firebaseの初期化
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-    const chatRef = db.ref("messages");
+    // URLが自動変換されないように分割して組み立てる
+    const host = "www.gstatic" + ".com";
+    const ver = "10.12.2";
+    const base = "https://" + host + "/firebasejs/" + ver + "/";
 
-    const chatBox = document.getElementById("chat-box");
-    const msgInput = document.getElementById("msg-input");
-    const sendBtn = document.getElementById("send-btn");
-    const nameBtn = document.getElementById("name-btn");
-
-    // ユーザー名の設定
-    let myName = localStorage.getItem("chatUserName");
-    if (!myName) {
-      myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
-      localStorage.setItem("chatUserName", myName);
-    }
-    nameBtn.textContent = "名前: " + myName;
-
-    nameBtn.addEventListener("click", () => {
-      const newName = prompt("新しい名前を入力してください", myName);
-      if (newName && newName.trim() !== "") {
-        myName = newName.trim();
-        localStorage.setItem("chatUserName", myName);
-        nameBtn.textContent = "名前: " + myName;
-      }
-    });
-
-    // メッセージ送信処理
-    function sendMessage() {
-      const text = msgInput.value.trim();
-      if (!text) return;
-
-      const now = new Date();
-      const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-
-      chatRef.push({
-        name: myName,
-        text: text,
-        time: timeStr
-      }).then(() => {
-        msgInput.value = "";
-      }).catch((error) => {
-        alert("送信エラー: " + error.message);
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("通信エラー: " + src));
+        document.head.appendChild(s);
       });
     }
 
-    sendBtn.addEventListener("click", sendMessage);
-    msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        e.preventDefault();
-        sendMessage();
+    async function startChat() {
+      try {
+        await loadScript(base + "firebase-app-compat.js");
+        await loadScript(base + "firebase-database-compat.js");
+
+        const pid = "your-chat-d7d75";
+        const firebaseConfig = {
+          apiKey: "AIzaSyCVJhugwwz4xTsFpeTMet9lt63QbC9AFXc",
+          authDomain: pid + ".firebaseapp" + ".com",
+          databaseURL: "https://" + pid + "-default-rtdb.firebaseio" + ".com",
+          projectId: pid,
+          storageBucket: pid + ".firebasestorage" + ".app",
+          messagingSenderId: "980282020352",
+          appId: "1:980282020352:web:437bf0211ce263bea4bee5"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const chatRef = db.ref("messages");
+
+        const chatBox = document.getElementById("chat-box");
+        const msgInput = document.getElementById("msg-input");
+        const sendBtn = document.getElementById("send-btn");
+        const nameBtn = document.getElementById("name-btn");
+
+        let myName = localStorage.getItem("chatUserName");
+        if (!myName) {
+          myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
+          localStorage.setItem("chatUserName", myName);
+        }
+        nameBtn.textContent = "名前: " + myName;
+
+        nameBtn.addEventListener("click", () => {
+          const newName = prompt("新しい名前を入力してください", myName);
+          if (newName && newName.trim() !== "") {
+            myName = newName.trim();
+            localStorage.setItem("chatUserName", myName);
+            nameBtn.textContent = "名前: " + myName;
+          }
+        });
+
+        function sendMessage() {
+          const text = msgInput.value.trim();
+          if (!text) return;
+
+          const now = new Date();
+          const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+
+          chatRef.push({
+            name: myName,
+            text: text,
+            time: timeStr
+          }).then(() => {
+            msgInput.value = "";
+            errorBanner.style.display = "none";
+          }).catch((err) => {
+            showError("送信失敗 (" + err.message + ")");
+          });
+        }
+
+        sendBtn.addEventListener("click", sendMessage);
+        msgInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.isComposing) {
+            e.preventDefault();
+            sendMessage();
+          }
+        });
+
+        chatRef.on("child_added", (snapshot) => {
+          const data = snapshot.val();
+          if (!data) return;
+          const isMine = data.name === myName;
+
+          const wrapper = document.createElement("div");
+          wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
+
+          const nameDiv = !isMine ? `<div class="sender-name">${escapeHTML(data.name || "名無し")}</div>` : "";
+          wrapper.innerHTML = `
+            ${nameDiv}
+            <div class="message ${isMine ? "mine" : "other"}">${escapeHTML(data.text || "")}</div>
+            <div class="time">${data.time || ""}</div>
+          `;
+
+          chatBox.appendChild(wrapper);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }, (err) => {
+          showError("読み込み失敗 (" + err.message + ")");
+        });
+
+      } catch (e) {
+        showError(e.message);
       }
-    });
-
-    // リアルタイム受信
-    chatRef.on("child_added", (snapshot) => {
-      const data = snapshot.val();
-      const isMine = data.name === myName;
-
-      const wrapper = document.createElement("div");
-      wrapper.className = "msg-wrapper " + (isMine ? "mine-wrapper" : "other-wrapper");
-
-      const nameDiv = !isMine ? `<div class="sender-name">${escapeHTML(data.name)}</div>` : "";
-      wrapper.innerHTML = `
-        ${nameDiv}
-        <div class="message ${isMine ? "mine" : "other"}">${escapeHTML(data.text)}</div>
-        <div class="time">${data.time || ""}</div>
-      `;
-
-      chatBox.appendChild(wrapper);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }, (error) => {
-      alert("読み込みエラー: " + error.message);
-    });
+    }
 
     function escapeHTML(str) {
-      return str.replace(/[&<>'"]/g, tag => ({
+      return String(str).replace(/[&<>'"]/g, tag => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
       }[tag]));
     }
+
+    startChat();
   </script>
 </body>
 </html>
