@@ -70,7 +70,8 @@
     #room-panel { flex-direction: column; gap: 8px; }
     .room-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .room-chip { background: #fff; border: 1px solid #ccc; border-radius: 14px; padding: 5px 10px; font-size: 11px; cursor: pointer; font-family: monospace; font-weight: bold; }
-    .room-btn-row { display: flex; gap: 6px; }
+    .room-input-row { display: flex; gap: 6px; align-items: center; }
+    #room-num-input { flex: 1; padding: 8px 12px; border: 1px solid #bbb; border-radius: 10px; font-size: 16px; font-family: monospace; letter-spacing: 2px; text-align: center; outline: none; background: #fff; }
     #draw-panel { flex-direction: column; align-items: center; gap: 8px; }
     #draw-canvas { background: white; border: 1px solid #bbb; border-radius: 10px; touch-action: none; }
     .draw-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
@@ -131,11 +132,12 @@
     <div class="game-item" data-cmd="/janken">✊ じゃんけん</div>
   </div>
   <div id="room-panel" class="sub-panel">
-    <div style="font-size:11px;color:#555;font-weight:bold;">合言葉履歴（000.00.yourchat.ID 形式）</div>
+    <div style="font-size:11px;color:#555;font-weight:bold;">合言葉履歴（タップで移動）</div>
     <div id="room-history-list" class="room-list"></div>
-    <div class="room-btn-row">
-      <button id="new-room-btn" class="draw-btn" style="flex:1;background:#3498db;color:#fff;border:none;padding:8px;" type="button">🔢 5桁番号を入力</button>
-      <button id="rand-room-btn" class="draw-btn" style="flex:1;background:#2ecc71;color:#fff;border:none;padding:8px;" type="button">🎲 自動発行</button>
+    <div class="room-input-row">
+      <input type="tel" id="room-num-input" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="5桁の数字 (例:12345)">
+      <button id="new-room-btn" class="draw-btn" style="background:#3498db;color:#fff;border:none;padding:9px 14px;" type="button">入室</button>
+      <button id="rand-room-btn" class="draw-btn" style="background:#2ecc71;color:#fff;border:none;padding:9px 10px;" type="button">🎲発行</button>
     </div>
   </div>
   <div id="draw-panel" class="sub-panel">
@@ -232,7 +234,6 @@
       return txt.replace(r, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     }
 
-    // 000.00.yourchat.ID 形式に自動整形する関数
     function formatRoomCode(raw) {
       const digits = String(raw || "").replace(/[^0-9]/g, "");
       if (digits.length === 0) return "000.00.yourchat.ID";
@@ -240,7 +241,6 @@
       return padded.slice(0, 3) + "." + padded.slice(3, 5) + ".yourchat.ID";
     }
 
-    // Firebaseのキー用にドットを安全な文字に変換する関数
     function toDbKey(displayCode) {
       return displayCode.replace(/\./g, "_");
     }
@@ -494,6 +494,8 @@
       const n = prompt("新しい名前を入力してください", myName);
       if (n && n.trim()) { myName = n.trim(); localStorage.setItem("chatUserName", myName); document.getElementById("name-btn").textContent = myName; }
     });
+
+    const roomNumInput = document.getElementById("room-num-input");
     document.getElementById("room-btn").addEventListener("click", () => {
       const isOpen = roomPanel.style.display === "flex"; closeAllPanels();
       if (!isOpen) {
@@ -502,17 +504,23 @@
           const b = document.createElement("button"); b.type = "button"; b.className = "room-chip"; b.textContent = r;
           b.addEventListener("click", () => { if (window.joinRoom) window.joinRoom(r); closeAllPanels(); }); listEl.appendChild(b);
         });
+        roomNumInput.value = "";
         roomPanel.style.display = "flex";
+        roomNumInput.focus();
       }
     });
-    document.getElementById("new-room-btn").addEventListener("click", () => {
-      const r = prompt("5桁の数字を入力してください\n（例：12345 → 123.45.yourchat.ID になります）", currentRoom.slice(0, 6));
-      if (r && r.trim() && window.joinRoom) { window.joinRoom(r.trim()); closeAllPanels(); }
-    });
+    function enterNumberRoom() {
+      const val = roomNumInput.value.trim();
+      if (!val) return;
+      if (window.joinRoom) { window.joinRoom(val); closeAllPanels(); roomNumInput.value = ""; }
+    }
+    document.getElementById("new-room-btn").addEventListener("click", enterNumberRoom);
+    roomNumInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enterNumberRoom(); } });
+
     document.getElementById("rand-room-btn").addEventListener("click", () => {
       const code = generateRandomCode();
       if (window.joinRoom) { window.joinRoom(code); closeAllPanels(); }
-      alert("新しい合言葉を発行しました：\n\n【 " + code + " 】\n\nこのIDを友達に教えてください！");
+      alert("新しい合言葉を発行しました：\n\n【 " + code + " 】\n\n数字5桁（" + code.replace(/[^0-9]/g, "") + "）を友達に教えてください！");
     });
     document.getElementById("clear-btn").addEventListener("click", () => { if (chatRef && confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove(); });
     document.getElementById("stamp-toggle-btn").addEventListener("click", () => { const o = stampPanel.style.display === "grid"; closeAllPanels(); if (!o) stampPanel.style.display = "grid"; });
@@ -522,21 +530,44 @@
     document.querySelectorAll(".stamp-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "stamp"); closeAllPanels(); }));
     document.querySelectorAll(".quick-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "text"); closeAllPanels(); }));
     document.querySelectorAll(".game-item").forEach(i => i.addEventListener("click", () => { handleCommand(i.dataset.cmd); closeAllPanels(); }));
+  </script>
+  <script>
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#000";
 
-    const canvas = document.getElementById("draw-canvas"), ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000";
     let drawing = false;
-    function getPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top }; }
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - r.left, y: cy - r.top };
+    }
     function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
     function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
     function endDraw() { drawing = false; }
 
-    canvas.addEventListener("mousedown", startDraw); canvas.addEventListener("mousemove", moveDraw); canvas.addEventListener("mouseup", endDraw);
-    canvas.addEventListener("touchstart", startDraw, { passive: false }); canvas.addEventListener("touchmove", moveDraw, { passive: false }); canvas.addEventListener("touchend", endDraw);
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    canvas.addEventListener("touchend", endDraw);
+
     document.querySelectorAll(".color-dot").forEach(d => d.addEventListener("click", () => { ctx.strokeStyle = d.dataset.color; }));
     document.querySelectorAll(".size-btn").forEach(b => b.addEventListener("click", () => { ctx.lineWidth = Number(b.dataset.size); }));
-    document.getElementById("draw-clear").addEventListener("click", () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); });
-    document.getElementById("draw-send").addEventListener("click", () => { postData(canvas.toDataURL("image/jpeg", 0.6), "draw"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); closeAllPanels(); });
+    document.getElementById("draw-clear").addEventListener("click", () => {
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+    document.getElementById("draw-send").addEventListener("click", () => {
+      postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      closeAllPanels();
+    });
   </script>
 </body>
 </html>
