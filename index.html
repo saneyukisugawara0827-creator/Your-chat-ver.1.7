@@ -17,7 +17,9 @@
     html, body { height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; transition: background-color 0.3s; }
     header { background-color: var(--header-bg); color: white; padding: 10px 8px; display: flex; justify-content: space-between; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); gap: 4px; }
     .header-left { display: flex; flex-direction: column; overflow: hidden; }
+    .title-row { display: flex; align-items: center; gap: 6px; }
     header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
+    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
     #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
     .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 8px; border-radius: 10px; font-size: 11px; cursor: pointer; }
@@ -32,15 +34,20 @@
     body.theme-dark .mine { color: #fff; }
     .other { background-color: var(--other-bg); color: #000; border-bottom-left-radius: 4px; }
     body.theme-dark .other { color: #e4e6eb; }
+    .reply-quote { font-size: 11px; background: rgba(0,0,0,0.08); border-left: 3px solid rgba(0,0,0,0.3); padding: 4px 8px; margin-bottom: 5px; border-radius: 4px; opacity: 0.85; }
+    body.theme-dark .reply-quote { background: rgba(255,255,255,0.12); border-left-color: rgba(255,255,255,0.5); }
     .system-msg { background: rgba(0,0,0,0.35); color: #fff; font-size: 13px; border-radius: 12px; padding: 8px 12px; }
     .message a { color: #0066cc; text-decoration: underline; }
     body.theme-dark .mine a { color: #cce6ff; }
     body.theme-dark .other a { color: #66b3ff; }
     .stamp { font-size: 48px; background: transparent !important; padding: 2px 4px; line-height: 1.1; }
-    .draw-img { max-width: 200px; border-radius: 12px; background: #fff; display: block; }
+    .draw-img { max-width: 210px; max-height: 240px; border-radius: 12px; background: #fff; display: block; object-fit: contain; }
     .meta-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 0 4px; }
     .time { font-size: 10px; color: rgba(255,255,255,0.85); }
+    .reply-mini-btn { background: none; border: none; font-size: 12px; cursor: pointer; opacity: 0.75; padding: 0 2px; }
     .reaction-badge { background: rgba(255,255,255,0.9); color: #000; font-size: 11px; padding: 1px 6px; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    #reply-bar { background: #e3eaf2; padding: 6px 12px; font-size: 12px; color: #2c3e50; display: none; justify-content: space-between; align-items: center; border-top: 1px solid #ccc; }
+    #reply-cancel { background: none; border: none; font-size: 15px; font-weight: bold; color: #7f8c8d; cursor: pointer; padding: 0 6px; }
     .sub-panel { background-color: #eef1f5; border-top: 1px solid #ccc; padding: 10px; display: none; }
     #stamp-panel { grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
     .stamp-item { font-size: 28px; padding: 6px; background: white; border-radius: 10px; cursor: pointer; user-select: none; }
@@ -51,16 +58,19 @@
     .draw-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
     .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.4); cursor: pointer; }
     .draw-btn { padding: 5px 10px; border: none; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; background: #fff; border: 1px solid #ccc; }
-    #input-area { background-color: #f8f9fa; padding: 8px 8px; display: flex; align-items: center; gap: 5px; border-top: 1px solid #ddd; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    #input-area { background-color: #f8f9fa; padding: 8px 6px; display: flex; align-items: center; gap: 4px; border-top: 1px solid #ddd; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
     #msg-input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 20px; font-size: 16px; outline: none; min-width: 0; }
-    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 13px; height: 32px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 12px; height: 30px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body>
   <header>
     <div class="header-left">
-      <h1>your chat</h1>
+      <div class="title-row">
+        <h1>your chat</h1>
+        <span id="online-badge">🟢 1人</span>
+      </div>
       <span id="room-label">部屋: 全体ルーム</span>
     </div>
     <div class="header-btns">
@@ -97,10 +107,16 @@
       <button id="draw-send" class="draw-btn" style="background:#3498db;color:#fff;border:none;" type="button">送信</button>
     </div>
   </div>
+  <div id="reply-bar">
+    <span id="reply-text"></span>
+    <button id="reply-cancel" type="button">✕</button>
+  </div>
   <div id="input-area">
     <button id="stamp-toggle-btn" class="icon-btn" type="button">😊</button>
     <button id="draw-toggle-btn" class="icon-btn" type="button">✏️</button>
+    <button id="photo-btn" class="icon-btn" type="button">🖼️</button>
     <button id="game-toggle-btn" class="icon-btn" type="button">🎲</button>
+    <input type="file" id="photo-input" accept="image/*" style="display:none;">
     <input type="text" id="msg-input" placeholder="メッセージ..." autocomplete="off">
     <button id="send-btn" type="button">送信</button>
   </div>
@@ -185,8 +201,24 @@
     }
 
     let chatRef = null;
+    let presenceRef = null;
+    let myPresenceKey = null;
     let myName = localStorage.getItem("chatUserName") || "";
     let currentRoom = localStorage.getItem("chatRoom") || "public";
+    let replyTarget = null;
+
+    function setReply(sender, text) {
+      replyTarget = { name: sender, text: text };
+      document.getElementById("reply-text").textContent = "↩️ " + sender + ": " + text.slice(0, 20) + (text.length > 20 ? "..." : "");
+      document.getElementById("reply-bar").style.display = "flex";
+      document.getElementById("msg-input").focus();
+    }
+
+    function clearReply() {
+      replyTarget = null;
+      document.getElementById("reply-bar").style.display = "none";
+    }
+    document.getElementById("reply-cancel").addEventListener("click", clearReply);
 
     async function initFirebaseChat() {
       try {
@@ -210,6 +242,7 @@
         const chatBox = document.getElementById("chat-box");
         const roomLabel = document.getElementById("room-label");
         const nameBtn = document.getElementById("name-btn");
+        const onlineBadge = document.getElementById("online-badge");
 
         if (!myName) {
           myName = prompt("チャットで使う名前を入力してください", "ゲスト") || "ゲスト";
@@ -219,13 +252,29 @@
 
         window.joinRoom = function(roomName) {
           if (chatRef) chatRef.off();
+          if (presenceRef) {
+            presenceRef.off();
+            if (myPresenceKey) presenceRef.child(myPresenceKey).remove();
+          }
           chatBox.innerHTML = "";
+          clearReply();
           let isInitialLoad = true;
 
           const safeRoom = roomName.replace(/[.#$\[\]\/]/g, "_");
           currentRoom = safeRoom;
           localStorage.setItem("chatRoom", currentRoom);
           roomLabel.textContent = "部屋: " + (currentRoom === "public" ? "全体ルーム" : currentRoom);
+
+          // オンライン人数管理
+          presenceRef = db.ref("presence/" + currentRoom);
+          const myNode = presenceRef.push();
+          myPresenceKey = myNode.key;
+          myNode.set(myName);
+          myNode.onDisconnect().remove();
+          presenceRef.on("value", (snap) => {
+            const count = snap.numChildren() || 1;
+            onlineBadge.textContent = "🟢 " + count + "人";
+          });
 
           chatRef = db.ref("rooms/" + currentRoom);
 
@@ -247,9 +296,14 @@
             const isSystem = data.type === "system";
             const msgClass = "message " + (isMine ? "mine" : "other") + (isStamp ? " stamp" : "") + (isSystem ? " system-msg" : "");
 
+            let quoteHtml = "";
+            if (data.replyTo) {
+              quoteHtml = '<div class="reply-quote">↩️ ' + escapeHTML(data.replyTo.name) + ': ' + escapeHTML(data.replyTo.text) + '</div>';
+            }
+
             let bodyHtml = "";
             if (isDraw) {
-              bodyHtml = '<img class="draw-img" src="' + data.text + '" alt="お絵かき">';
+              bodyHtml = '<img class="draw-img" src="' + data.text + '" alt="画像">';
             } else if (isStamp || isSystem) {
               bodyHtml = escapeHTML(data.text || "");
             } else {
@@ -257,10 +311,18 @@
             }
 
             const reactHtml = data.reaction ? '<span class="reaction-badge">' + escapeHTML(data.reaction) + '</span>' : "";
+            const replyBtnHtml = !isSystem ? '<button class="reply-mini-btn" type="button">↩️</button>' : "";
 
             wrapper.innerHTML = nameDiv +
-              '<div class="' + msgClass + '">' + bodyHtml + '</div>' +
-              '<div class="meta-row"><span class="time">' + (data.time || "") + '</span><span class="react-slot">' + reactHtml + '</span></div>';
+              '<div class="' + msgClass + '">' + quoteHtml + bodyHtml + '</div>' +
+              '<div class="meta-row">' + replyBtnHtml + '<span class="time">' + (data.time || "") + '</span><span class="react-slot">' + reactHtml + '</span></div>';
+
+            if (!isSystem) {
+              wrapper.querySelector(".reply-mini-btn").addEventListener("click", () => {
+                const preview = isDraw ? "[画像]" : (data.text || "");
+                setReply(data.name || "名無し", preview);
+              });
+            }
 
             wrapper.querySelector(".message").addEventListener("click", (e) => {
               if (e.target.tagName === "A") return;
@@ -300,7 +362,7 @@
     }
     initFirebaseChat();
   </script>
-    <script>
+  <script>
     const msgInput = document.getElementById("msg-input");
     const stampPanel = document.getElementById("stamp-panel");
     const drawPanel = document.getElementById("draw-panel");
@@ -316,8 +378,12 @@
       if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
       const now = new Date();
       const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-      chatRef.push({ name: myName, text: content, type: type || "text", time: timeStr })
-        .then(() => { if (!type || type === "text") msgInput.value = ""; errorBanner.style.display = "none"; })
+      const payload = { name: myName, text: content, type: type || "text", time: timeStr };
+      if (replyTarget && (!type || type === "text")) {
+        payload.replyTo = { name: replyTarget.name, text: replyTarget.text.slice(0, 30) };
+      }
+      chatRef.push(payload)
+        .then(() => { if (!type || type === "text") { msgInput.value = ""; clearReply(); } errorBanner.style.display = "none"; })
         .catch((err) => showError("送信失敗: " + err.message));
     }
 
@@ -348,6 +414,31 @@
     document.getElementById("send-btn").addEventListener("click", sendMessage);
     msgInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMessage(); }
+    });
+
+    // 写真アルバムからの画像圧縮＆送信
+    const photoInput = document.getElementById("photo-input");
+    document.getElementById("photo-btn").addEventListener("click", () => photoInput.click());
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 400;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else if (h >= w && h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          postData(c.toDataURL("image/jpeg", 0.65), "draw");
+          photoInput.value = "";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     });
 
     document.getElementById("name-btn").addEventListener("click", () => {
@@ -431,4 +522,3 @@
   </script>
 </body>
 </html>
-
