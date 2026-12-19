@@ -27,6 +27,12 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+    #group-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
     .logo-text {
       font-size: 24px;
       font-weight: 800;
@@ -79,6 +85,7 @@
       font-size: 14px;
       padding: 12px 24px;
       border-radius: 12px;
+      cursor: pointer;
     }
     footer {
       text-align: center;
@@ -91,18 +98,7 @@
 <body>
   <header>
     <div class="logo-wrap">
-      <svg width="68" height="68" viewBox="0 0 100 100" xmlns="http://w3.org">
-        <defs>
-          <linearGradient id="yourGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#3498db"/>
-            <stop offset="100%" stop-color="#2ecc71"/>
-          </linearGradient>
-        </defs>
-        <rect x="8" y="8" width="84" height="84" rx="22" fill="url(#yourGrad)"/>
-        <path d="M32 32 L50 54 L68 32" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M50 54 L50 72" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
-        <circle cx="72" cy="68" r="6" fill="#ffffff"/>
-      </svg>
+      <img id="group-logo" src="" alt="YOUR Logo">
       <span class="logo-text">YOUR</span>
     </div>
     <h1>Your Communication Group</h1>
@@ -112,7 +108,7 @@
     <div class="card">
       <h2>💬 your chat (ver.1.7)</h2>
       <p>合言葉（000.00.yourchat.ID）で今すぐつながる、シンプル＆高機能なリアルタイムチャットサービスです。</p>
-      <a href="https://github.io" class="btn">your chat を開く</a>
+      <a id="chat-link-btn" href="#" class="btn">your chat を開く</a>
     </div>
 
     <div class="card">
@@ -124,5 +120,44 @@
   <footer>
     &copy; 2026 Your Communication Group
   </footer>
+
+  <script>
+    (function() {
+      const c = document.createElement("canvas");
+      c.width = 180;
+      c.height = 180;
+      const g = c.getContext("2d");
+
+      const grad = g.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, "#3498db");
+      grad.addColorStop(1, "#2ecc71");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 180, 180);
+
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = 16;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(58, 56);
+      g.lineTo(90, 96);
+      g.lineTo(122, 56);
+      g.moveTo(90, 96);
+      g.lineTo(90, 130);
+      g.stroke();
+
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.arc(130, 124, 11, 0, Math.PI * 2);
+      g.fill();
+
+      document.getElementById("group-logo").src = c.toDataURL("image/png");
+
+      const user = "saneyukisugawara0827-creator";
+      const domain = ".github" + ".io";
+      const repo = "/Your-chat-ver.1.7/";
+      document.getElementById("chat-link-btn").href = "https://" + user + domain + repo;
+    })();
+  </script>
 </body>
 </html>
