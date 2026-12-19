@@ -1,112 +1,78 @@
-  <script>
-    const msgInput = document.getElementById("msg-input");
-    const stampPanel = document.getElementById("stamp-panel"), drawPanel = document.getElementById("draw-panel");
-    const gamePanel = document.getElementById("game-panel"), roomPanel = document.getElementById("room-panel");
-
-    function closeAllPanels() {
-      stampPanel.style.display = "none"; drawPanel.style.display = "none";
-      gamePanel.style.display = "none"; roomPanel.style.display = "none";
-    }
-
-    let typingTimer = null;
-    msgInput.addEventListener("input", () => {
-      if (!typingRef || !myName) return;
-      const safe = myName.replace(/[.#$\[\]\/]/g, "_");
-      typingRef.child(safe).set(true); typingRef.child(safe).onDisconnect().remove();
-      clearTimeout(typingTimer); typingTimer = setTimeout(() => typingRef.child(safe).remove(), 2500);
-    });
-
-    function postData(content, type) {
-      if (!chatRef) { showError("まだ接続中です。少し待ってからお試しください"); return; }
-      if (typingRef && myName) typingRef.child(myName.replace(/[.#$\[\]\/]/g, "_")).remove();
-      const now = new Date();
-      const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-      const payload = { name: myName, text: content, type: type || "text", time: timeStr };
-      if (replyTarget && (!type || type === "text")) payload.replyTo = { name: replyTarget.name, text: replyTarget.text.slice(0, 30) };
-      chatRef.push(payload).then(() => { if (!type || type === "text") { msgInput.value = ""; clearReply(); } errorBanner.style.display = "none"; }).catch(err => showError("送信失敗: " + err.message));
-    }
-
-    document.getElementById("video-btn").addEventListener("click", () => {
-      openVideoCall(currentRoom);
-      postData(currentRoom, "call");
-    });
-
-    function handleCommand(cmd) {
-      if (cmd === "/omikuji") { const l = ["大吉 🌟", "中吉 ✨", "小吉 😊", "吉 🍀", "末吉 🌱", "凶 😱"]; postData("⛩️ " + myName + "のおみくじ：【 " + l[Math.floor(Math.random() * l.length)] + " 】", "system"); return true; }
-      if (cmd === "/dice") { postData("🎲 " + myName + "のサイコロ：【 " + (Math.floor(Math.random() * 6) + 1) + " 】", "system"); return true; }
-      if (cmd === "/coin") { postData("🪙 " + myName + "のコイントス：【 " + (Math.random() < 0.5 ? "表（オモテ）☀️" : "裏（ウラ）🌙") + " 】", "system"); return true; }
-      if (cmd === "/janken") { const h = ["グー ✊", "チョキ ✌️", "パー 🖐️"]; postData("✊ " + myName + "のじゃんけん：【 " + h[Math.floor(Math.random() * 3)] + " 】", "system"); return true; }
-      if (cmd === "/color") { const c = ["赤 ❤️", "青 💙", "緑 💚", "黄色 💛", "紫 💜", "ピンク 🩷", "白 🤍", "黒 🖤"]; postData("🌈 " + myName + "のラッキーカラー：【 " + c[Math.floor(Math.random() * c.length)] + " 】", "system"); return true; }
-      return false;
-    }
-
-    function sendMessage() { const t = msgInput.value.trim(); if (!t) return; if (handleCommand(t)) { msgInput.value = ""; return; } postData(t, "text"); }
-    document.getElementById("send-btn").addEventListener("click", sendMessage);
-    msgInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMessage(); } });
-
-    const photoInput = document.getElementById("photo-input");
-    document.getElementById("photo-btn").addEventListener("click", () => photoInput.click());
-    photoInput.addEventListener("change", e => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const max = 400; let w = img.width, h = img.height;
-          if (w > h && w > max) { h = Math.round(h * max / w); w = max; } else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
-          const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
-          postData(c.toDataURL("image/jpeg", 0.65), "draw"); photoInput.value = "";
-        };
-        img.src = ev.target.result;
-      };
-      r.readAsDataURL(f);
-    });
-
-    document.getElementById("name-btn").addEventListener("click", () => {
-      const n = prompt("新しい名前を入力してください", myName);
-      if (n && n.trim()) { myName = n.trim(); localStorage.setItem("chatUserName", myName); document.getElementById("name-btn").textContent = myName; }
-    });
-    document.getElementById("room-btn").addEventListener("click", () => {
-      const isOpen = roomPanel.style.display === "flex"; closeAllPanels();
-      if (!isOpen) {
-        const listEl = document.getElementById("room-history-list"); listEl.innerHTML = "";
-        JSON.parse(localStorage.getItem("chatRoomList") || '["public"]').forEach(r => {
-          const b = document.createElement("button"); b.type = "button"; b.className = "room-chip"; b.textContent = r === "public" ? "全体ルーム" : r;
-          b.addEventListener("click", () => { if (window.joinRoom) window.joinRoom(r); closeAllPanels(); }); listEl.appendChild(b);
-        });
-        roomPanel.style.display = "flex";
-      }
-    });
-    document.getElementById("new-room-btn").addEventListener("click", () => {
-      const r = prompt("合言葉（部屋名）を入力してください", currentRoom);
-      if (r && r.trim() && window.joinRoom) { window.joinRoom(r.trim()); closeAllPanels(); }
-    });
-    document.getElementById("clear-btn").addEventListener("click", () => { if (chatRef && confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove(); });
-
-    document.getElementById("stamp-toggle-btn").addEventListener("click", () => { const o = stampPanel.style.display === "grid"; closeAllPanels(); if (!o) stampPanel.style.display = "grid"; });
-    document.getElementById("game-toggle-btn").addEventListener("click", () => { const o = gamePanel.style.display === "grid"; closeAllPanels(); if (!o) gamePanel.style.display = "grid"; });
-    document.getElementById("draw-toggle-btn").addEventListener("click", () => { const o = drawPanel.style.display === "flex"; closeAllPanels(); if (!o) drawPanel.style.display = "flex"; });
-
-    document.querySelectorAll(".stamp-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "stamp"); closeAllPanels(); }));
-    document.querySelectorAll(".game-item").forEach(i => i.addEventListener("click", () => { handleCommand(i.dataset.cmd); closeAllPanels(); }));
-
-    const canvas = document.getElementById("draw-canvas"), ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000";
-    let drawing = false;
-    function getPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top }; }
-    function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-    function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-    function endDraw() { drawing = false; }
-
-    canvas.addEventListener("mousedown", startDraw); canvas.addEventListener("mousemove", moveDraw); canvas.addEventListener("mouseup", endDraw);
-    canvas.addEventListener("touchstart", startDraw, { passive: false }); canvas.addEventListener("touchmove", moveDraw, { passive: false }); canvas.addEventListener("touchend", endDraw);
-    document.querySelectorAll(".color-dot").forEach(d => d.addEventListener("click", () => { ctx.strokeStyle = d.dataset.color; }));
-    document.querySelectorAll(".size-btn").forEach(b => b.addEventListener("click", () => { ctx.lineWidth = Number(b.dataset.size); }));
-    document.getElementById("draw-clear").addEventListener("click", () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); });
-    document.getElementById("draw-send").addEventListener("click", () => { postData(canvas.toDataURL("image/jpeg", 0.6), "draw"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); closeAllPanels(); });
-  </script>
-</body>
-</html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="your chat">
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+  <link id="fav-icon" rel="icon" href="">
+  <title>your chat</title>
+  <style>
+    :root { --bg-color: #7494c0; --header-bg: #2c3e50; --mine-bg: #8de055; --other-bg: #ffffff; }
+    body.theme-dark { --bg-color: #18191a; --header-bg: #242526; --mine-bg: #0084ff; --other-bg: #3a3b3c; }
+    body.theme-pink { --bg-color: #f3c6d3; --header-bg: #b85d79; --mine-bg: #ffe0e9; --other-bg: #ffffff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    html, body { height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; transition: background-color 0.3s; }
+    header { background-color: var(--header-bg); color: white; padding: 10px 8px; display: flex; justify-content: space-between; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); gap: 4px; }
+    .header-left { display: flex; flex-direction: column; overflow: hidden; }
+    .title-row { display: flex; align-items: center; gap: 6px; }
+    header h1 { font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
+    #online-badge { font-size: 10px; background: rgba(46, 204, 113, 0.25); color: #2ecc71; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+    #room-label { font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; }
+    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .top-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 8px; border-radius: 10px; font-size: 11px; cursor: pointer; }
+    #pin-bar { background: rgba(255, 250, 205, 0.95); color: #333; font-size: 12px; padding: 6px 10px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.15); }
+    #pin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: bold; }
+    #pin-close { background: none; border: none; font-size: 14px; color: #666; padding-left: 8px; cursor: pointer; }
+    #error-banner { background-color: #e74c3c; color: white; font-size: 12px; padding: 8px 12px; display: none; word-break: break-all; }
+    #chat-box { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+    .msg-wrapper { display: flex; flex-direction: column; max-width: 78%; }
+    .mine-wrapper { align-self: flex-end; align-items: flex-end; }
+    .other-wrapper { align-self: flex-start; align-items: flex-start; }
+    .sender-name { font-size: 11px; color: #fff; margin-bottom: 3px; padding: 0 4px; }
+    .message { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-wrap: break-word; cursor: pointer; }
+    .mine { background-color: var(--mine-bg); color: #000; border-bottom-right-radius: 4px; }
+    body.theme-dark .mine { color: #fff; }
+    .other { background-color: var(--other-bg); color: #000; border-bottom-left-radius: 4px; }
+    body.theme-dark .other { color: #e4e6eb; }
+    .reply-quote { font-size: 11px; background: rgba(0,0,0,0.08); border-left: 3px solid rgba(0,0,0,0.3); padding: 4px 8px; margin-bottom: 5px; border-radius: 4px; opacity: 0.85; }
+    body.theme-dark .reply-quote { background: rgba(255,255,255,0.12); border-left-color: rgba(255,255,255,0.5); }
+    .system-msg { background: rgba(0,0,0,0.35); color: #fff; font-size: 13px; border-radius: 12px; padding: 8px 12px; }
+    .message a { color: #0066cc; text-decoration: underline; }
+    body.theme-dark .mine a { color: #cce6ff; }
+    body.theme-dark .other a { color: #66b3ff; }
+    .stamp { font-size: 48px; background: transparent !important; padding: 2px 4px; line-height: 1.1; }
+    .draw-img { max-width: 210px; max-height: 240px; border-radius: 12px; background: #fff; display: block; object-fit: contain; }
+    .meta-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 0 4px; }
+    .time { font-size: 10px; color: rgba(255,255,255,0.85); }
+    .mini-btn { background: none; border: none; font-size: 12px; cursor: pointer; opacity: 0.8; padding: 0 2px; }
+    .reaction-badge { background: rgba(255,255,255,0.9); color: #000; font-size: 11px; padding: 1px 6px; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    #typing-bar { font-size: 11px; color: #fff; background: rgba(0,0,0,0.25); padding: 3px 12px; display: none; }
+    #reply-bar { background: #e3eaf2; padding: 6px 12px; font-size: 12px; color: #2c3e50; display: none; justify-content: space-between; align-items: center; border-top: 1px solid #ccc; }
+    #reply-cancel { background: none; border: none; font-size: 15px; font-weight: bold; color: #7f8c8d; cursor: pointer; padding: 0 6px; }
+    .sub-panel { background-color: #eef1f5; border-top: 1px solid #ccc; padding: 10px; display: none; }
+    #stamp-panel { grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
+    .stamp-item { font-size: 28px; padding: 6px; background: white; border-radius: 10px; cursor: pointer; user-select: none; }
+    #game-panel { grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+    .game-item { font-size: 12px; font-weight: bold; padding: 10px 4px; background: white; border-radius: 10px; cursor: pointer; border: 1px solid #ddd; }
+    #room-panel { flex-direction: column; gap: 8px; }
+    .room-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .room-chip { background: #fff; border: 1px solid #ccc; border-radius: 14px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+    #draw-panel { flex-direction: column; align-items: center; gap: 8px; }
+    #draw-canvas { background: white; border: 1px solid #bbb; border-radius: 10px; touch-action: none; }
+    .draw-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.4); cursor: pointer; }
+    .draw-btn { padding: 5px 10px; border: none; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; background: #fff; border: 1px solid #ccc; }
+    #input-area { background-color: #f8f9fa; padding: 8px 6px; display: flex; align-items: center; gap: 4px; border-top: 1px solid #ddd; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .icon-btn { background: #e1e4e8; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+    #msg-input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 20px; font-size: 16px; outline: none; min-width: 0; }
+    #send-btn { background-color: #3498db; color: white; border: none; padding: 0 12px; height: 30px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+    #img-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 999; justify-content: center; align-items: center; padding: 15px; }
+    #img-modal img { max-width: 100%; max-height: 90dvh; border-radius: 10px; background: #fff; }
+  </style>
+</head>
 <body>
   <header>
     <div class="header-left">
@@ -398,28 +364,49 @@
       if (r && r.trim() && window.joinRoom) { window.joinRoom(r.trim()); closeAllPanels(); }
     });
     document.getElementById("clear-btn").addEventListener("click", () => { if (chatRef && confirm("現在の部屋のチャット履歴をすべて削除しますか？")) chatRef.remove(); });
-
     document.getElementById("stamp-toggle-btn").addEventListener("click", () => { const o = stampPanel.style.display === "grid"; closeAllPanels(); if (!o) stampPanel.style.display = "grid"; });
     document.getElementById("game-toggle-btn").addEventListener("click", () => { const o = gamePanel.style.display === "grid"; closeAllPanels(); if (!o) gamePanel.style.display = "grid"; });
     document.getElementById("draw-toggle-btn").addEventListener("click", () => { const o = drawPanel.style.display === "flex"; closeAllPanels(); if (!o) drawPanel.style.display = "flex"; });
-
     document.querySelectorAll(".stamp-item").forEach(i => i.addEventListener("click", () => { postData(i.textContent, "stamp"); closeAllPanels(); }));
     document.querySelectorAll(".game-item").forEach(i => i.addEventListener("click", () => { handleCommand(i.dataset.cmd); closeAllPanels(); }));
+  </script>
+  <script>
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#000000";
 
-    const canvas = document.getElementById("draw-canvas"), ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#000";
     let drawing = false;
-    function getPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top }; }
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - r.left, y: cy - r.top };
+    }
     function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
     function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
     function endDraw() { drawing = false; }
 
-    canvas.addEventListener("mousedown", startDraw); canvas.addEventListener("mousemove", moveDraw); canvas.addEventListener("mouseup", endDraw);
-    canvas.addEventListener("touchstart", startDraw, { passive: false }); canvas.addEventListener("touchmove", moveDraw, { passive: false }); canvas.addEventListener("touchend", endDraw);
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    canvas.addEventListener("touchend", endDraw);
+
     document.querySelectorAll(".color-dot").forEach(d => d.addEventListener("click", () => { ctx.strokeStyle = d.dataset.color; }));
     document.querySelectorAll(".size-btn").forEach(b => b.addEventListener("click", () => { ctx.lineWidth = Number(b.dataset.size); }));
-    document.getElementById("draw-clear").addEventListener("click", () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); });
-    document.getElementById("draw-send").addEventListener("click", () => { postData(canvas.toDataURL("image/jpeg", 0.6), "draw"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); closeAllPanels(); });
+    document.getElementById("draw-clear").addEventListener("click", () => {
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+    document.getElementById("draw-send").addEventListener("click", () => {
+      postData(canvas.toDataURL("image/jpeg", 0.6), "draw");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      closeAllPanels();
+    });
   </script>
 </body>
 </html>
